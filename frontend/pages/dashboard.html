@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link active" href="dashboard.html">
+      <span class="sidebar__link-icon">🏠</span> Tableau de bord
+    </a>
+    <a class="sidebar__link" href="medicaments.html">
+      <span class="sidebar__link-icon">💊</span> Médicaments
+    </a>
+    <a class="sidebar__link" href="ventes.html">
+      <span class="sidebar__link-icon">🧾</span> Ventes
+    </a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="users.html" data-admin-only>
+      <span class="sidebar__link-icon">👥</span> Utilisateurs
+    </a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>
+      <span class="sidebar__link-icon">📊</span> Statistiques
+    </a>
+  </nav>
+
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Tableau de bord</span>
+    <div class="topbar__actions">
+      <span style="font-size:.8rem;color:var(--text-muted)" id="dateNow"></span>
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Section ADMIN -->
+    <div id="adminSection">
+      <!-- KPIs Jour -->
+      <div class="page-header">
+        <div>
+          <div class="page-header__title">Vue d'ensemble</div>
+          <div class="page-header__sub">Activité du jour et du mois</div>
+        </div>
+        <a href="stats.html" class="btn btn-primary">📊 Statistiques complètes</a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card card-body stat-card stat-card--primary">
+          <div class="stat-card__icon">🧾</div>
+          <div class="stat-card__label">Ventes aujourd'hui</div>
+          <div class="stat-card__value" id="kpiVentesJour">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--success">
+          <div class="stat-card__icon">💰</div>
+          <div class="stat-card__label">CA aujourd'hui</div>
+          <div class="stat-card__value" id="kpiCAJour">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--primary">
+          <div class="stat-card__icon">📅</div>
+          <div class="stat-card__label">Ventes ce mois</div>
+          <div class="stat-card__value" id="kpiVentesMois">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--success">
+          <div class="stat-card__icon">💰</div>
+          <div class="stat-card__label">CA ce mois</div>
+          <div class="stat-card__value" id="kpiCAMois">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--warning">
+          <div class="stat-card__icon">⚠️</div>
+          <div class="stat-card__label">Alertes stock</div>
+          <div class="stat-card__value" id="kpiStockAlertes">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--danger">
+          <div class="stat-card__icon">📅</div>
+          <div class="stat-card__label">Expirations proches</div>
+          <div class="stat-card__value" id="kpiExpirAlertes">—</div>
+        </div>
+      </div>
+
+      <!-- Meilleur vendeur + CA Total -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+        <div class="card card-body stat-card stat-card--success">
+          <div class="stat-card__label">🏆 CA Total</div>
+          <div class="stat-card__value" id="kpiCATotal">—</div>
+        </div>
+        <div class="card card-body stat-card stat-card--primary">
+          <div class="stat-card__label">👑 Meilleur vendeur</div>
+          <div class="stat-card__value" style="font-size:1rem" id="kpiMeilleurVendeur">—</div>
+        </div>
+      </div>
+
+      <!-- Alertes -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">⚠️ Ruptures & stocks bas</span>
+            <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+          </div>
+          <div class="card-body" id="alerteStockList">
+            <div class="table-empty">Chargement...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📅 Expirations proches</span>
+            <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+          </div>
+          <div class="card-body" id="alerteExpirList">
+            <div class="table-empty">Chargement...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section EMPLOYÉ -->
+    <div id="employeeWelcome" style="display:none">
+      <div class="page-header">
+        <div>
+          <div class="page-header__title">Bonjour 👋</div>
+          <div class="page-header__sub">Enregistrez rapidement une vente</div>
+        </div>
+        <a href="ventes.html" class="btn btn-primary btn-lg">🧾 Nouvelle vente</a>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💊 Médicaments disponibles</span>
+          <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+        </div>
+        <div class="card-body table-wrap">
+          <table class="table">
+            <thead><tr><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th></tr></thead>
+            <tbody id="employeeMeds"><tr><td colspan="4"><div class="table-empty">Chargement...</div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script type="module" src="../js/dashboard.js"></script>
+<script>
+  document.getElementById('dateNow').textContent = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+</script>
+</body>
+</html>

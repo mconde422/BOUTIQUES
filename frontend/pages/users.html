@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Utilisateurs — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html"><span class="sidebar__link-icon">🏠</span> Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html"><span class="sidebar__link-icon">💊</span> Médicaments</a>
+    <a class="sidebar__link" href="ventes.html"><span class="sidebar__link-icon">🧾</span> Ventes</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link active" href="users.html" data-admin-only><span class="sidebar__link-icon">👥</span> Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only><span class="sidebar__link-icon">📊</span> Statistiques</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">👥 Utilisateurs</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Gestion des utilisateurs</div>
+        <div class="page-header__sub">Créez et gérez les comptes ADMIN et EMPLOYÉ</div>
+      </div>
+      <button class="btn btn-primary" id="addBtn">➕ Nouvel utilisateur</button>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="usersTable">
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Rôle</th>
+              <th>Créé le</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="4"><div class="table-empty">Chargement...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Modal ─────────────────────────────────────────────────── -->
+<div id="userModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Utilisateur</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="userForm">
+        <div class="form-group">
+          <label class="form-label" for="username">Nom d'utilisateur <span>*</span></label>
+          <input class="form-control" type="text" id="username" name="username"
+                 pattern="[a-zA-Z0-9_]+" minlength="3" maxlength="50" required
+                 placeholder="ex: jean_dupont">
+          <div class="form-error">Lettres, chiffres et _ uniquement (3-50 caractères)</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="role">Rôle <span>*</span></label>
+          <select class="form-control form-select" id="role" name="role" required>
+            <option value="EMPLOYE">Employé</option>
+            <option value="ADMIN">Administrateur</option>
+          </select>
+        </div>
+
+        <!-- Ligne "Changer le mot de passe" (mode édition uniquement) -->
+        <div id="showPasswordRow" style="display:none;align-items:center;gap:.5rem;margin-bottom:1rem">
+          <input type="checkbox" id="showPassword">
+          <label for="showPassword" style="font-size:.875rem;cursor:pointer">Changer le mot de passe</label>
+        </div>
+
+        <div id="passwordGroup" class="form-group">
+          <label class="form-label" for="password">Mot de passe <span>*</span></label>
+          <input class="form-control" type="password" id="password" name="password"
+                 minlength="6" placeholder="Minimum 6 caractères">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="userForm">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/users.js"></script>
+</body>
+</html>

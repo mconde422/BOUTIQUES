@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Médicaments — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html"><span class="sidebar__link-icon">🏠</span> Tableau de bord</a>
+    <a class="sidebar__link active" href="medicaments.html"><span class="sidebar__link-icon">💊</span> Médicaments</a>
+    <a class="sidebar__link" href="ventes.html"><span class="sidebar__link-icon">🧾</span> Ventes</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="users.html" data-admin-only><span class="sidebar__link-icon">👥</span> Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only><span class="sidebar__link-icon">📊</span> Statistiques</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">💊 Médicaments</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Catalogue des médicaments</div>
+        <div class="page-header__sub">Gestion des stocks et des produits</div>
+      </div>
+      <button class="btn btn-primary" id="addBtn">➕ Ajouter</button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar__search search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" class="search-input" id="searchInput" placeholder="Rechercher un médicament...">
+      </div>
+      <div class="toolbar__filters">
+        <select class="form-control form-select" id="filterCategorie" style="width:auto">
+          <option value="">Toutes catégories</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Spinner chargement -->
+    <div id="tableSpinner" style="display:none;justify-content:center;padding:2rem">
+      <div class="spinner spinner-dark" style="width:36px;height:36px"></div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="medTable">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Catégorie</th>
+              <th>Description</th>
+              <th>Prix</th>
+              <th>Stock</th>
+              <th>Expiration</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="7"><div class="table-empty">Chargement...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pagination" class="pagination"></div>
+  </main>
+</div>
+
+<!-- ── Modal Ajout/Modification ─────────────────────────────── -->
+<div id="medModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Médicament</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="medForm">
+        <div class="form-group">
+          <label class="form-label" for="nom">Nom <span>*</span></label>
+          <input class="form-control" type="text" id="nom" name="nom" maxlength="150" required placeholder="ex: Doliprane 1000mg">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="categorie">Catégorie</label>
+            <input class="form-control" type="text" id="categorie" name="categorie" placeholder="ex: Antidouleur">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prix">Prix (FCFA) <span>*</span></label>
+            <input class="form-control" type="number" id="prix" name="prix" step="1" min="0" required placeholder="ex: 500">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="stock">Stock <span>*</span></label>
+            <input class="form-control" type="number" id="stock" name="stock" min="0" required placeholder="ex: 100">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="stock_minimum">Stock minimum</label>
+            <input class="form-control" type="number" id="stock_minimum" name="stock_minimum" min="0" value="10" placeholder="10">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="date_expiration">Date d'expiration</label>
+          <input class="form-control" type="date" id="date_expiration" name="date_expiration">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Description</label>
+          <input class="form-control" type="text" id="description" name="description" placeholder="Informations supplémentaires">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="medForm">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/medicaments.js"></script>
+</body>
+</html>

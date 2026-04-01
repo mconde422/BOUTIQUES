@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — Pharmacie</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; }
+    .login-features { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1.5rem; }
+    .login-feature {
+      display: flex; align-items: center; gap: .4rem;
+      font-size: .75rem; color: var(--text-secondary);
+    }
+    .powered { text-align: center; margin-top: 1.5rem; font-size: .75rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="login-page" style="width:100%;min-height:100vh">
+    <div class="login-card">
+      <!-- Logo -->
+      <div class="login-card__logo">
+        <div class="login-card__logo-icon">💊</div>
+        <div class="login-card__title">PharmaCie Pro</div>
+        <div class="login-card__sub">Système de gestion de pharmacie</div>
+      </div>
+
+      <!-- Formulaire -->
+      <form id="loginForm" autocomplete="off">
+        <div class="form-group">
+          <label class="form-label" for="username">Nom d'utilisateur</label>
+          <input
+            class="form-control"
+            type="text"
+            id="username"
+            name="username"
+            placeholder="ex: admin"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">Mot de passe</label>
+          <input
+            class="form-control"
+            type="password"
+            id="password"
+            name="password"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:.5rem">
+          <span id="btnText">Se connecter</span>
+          <span id="btnSpinner" class="spinner" style="display:none"></span>
+        </button>
+      </form>
+
+      <div class="login-features">
+        <div class="login-feature">🔒 Connexion sécurisée</div>
+        <div class="login-feature">💊 Gestion des stocks</div>
+        <div class="login-feature">📊 Statistiques</div>
+        <div class="login-feature">💾 Sauvegarde locale</div>
+      </div>
+
+      <div class="powered">Fonctionne 100% en local • Sans connexion internet</div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistiques — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html"><span class="sidebar__link-icon">🏠</span> Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html"><span class="sidebar__link-icon">💊</span> Médicaments</a>
+    <a class="sidebar__link" href="ventes.html"><span class="sidebar__link-icon">🧾</span> Ventes</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="users.html" data-admin-only><span class="sidebar__link-icon">👥</span> Utilisateurs</a>
+    <a class="sidebar__link active" href="stats.html" data-admin-only><span class="sidebar__link-icon">📊</span> Statistiques</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">📊 Statistiques</span>
+    <div class="topbar__actions">
+      <button class="btn btn-success" id="btnBackup">💾 Sauvegarder</button>
+      <button class="btn btn-warning" id="btnRestore">📂 Restaurer</button>
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <!-- Loader -->
+    <div id="statsLoader" style="display:flex;justify-content:center;padding:4rem">
+      <div class="spinner spinner-dark" style="width:48px;height:48px"></div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="stats-grid" style="display:none" id="statsContent">
+
+      <!-- Row 1 : Jour -->
+      <div class="card card-body stat-card stat-card--primary">
+        <div class="stat-card__icon">🧾</div>
+        <div class="stat-card__label">Ventes aujourd'hui</div>
+        <div class="stat-card__value" id="kpiVentesJour">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__icon">💰</div>
+        <div class="stat-card__label">CA aujourd'hui</div>
+        <div class="stat-card__value" id="kpiCAJour">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--primary">
+        <div class="stat-card__icon">📅</div>
+        <div class="stat-card__label">Ventes ce mois</div>
+        <div class="stat-card__value" id="kpiVentesMois">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__icon">💰</div>
+        <div class="stat-card__label">CA ce mois</div>
+        <div class="stat-card__value" id="kpiCAMois">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__icon">📈</div>
+        <div class="stat-card__label">CA Total</div>
+        <div class="stat-card__value" id="kpiCATotal">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--primary">
+        <div class="stat-card__icon">🔢</div>
+        <div class="stat-card__label">Ventes Total</div>
+        <div class="stat-card__value" id="kpiVentesTotal">—</div>
+      </div>
+    </div>
+
+    <!-- Meilleur vendeur -->
+    <div class="card" style="margin-bottom:1rem;display:none" id="vendeurCard">
+      <div class="card-header">
+        <span class="card-title">👑 Meilleur vendeur</span>
+      </div>
+      <div class="card-body" id="meilleurVendeur">—</div>
+    </div>
+
+    <!-- Graphiques + Alertes -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;display:none" id="chartsRow">
+      <!-- Top produits -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">🏆 Top 5 produits vendus</span></div>
+        <div class="card-body" id="topProduitsChart">
+          <div class="table-empty">Chargement...</div>
+        </div>
+      </div>
+
+      <!-- Alertes stock -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚠️ Alertes stock</span>
+          <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+        </div>
+        <div class="card-body" id="stockAlertesEl">
+          <div class="table-empty">Chargement...</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;display:none" id="chartsRow2">
+      <!-- Évolution ventes -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">📈 Évolution CA (30 jours)</span></div>
+        <div class="card-body" id="evolutionChart">
+          <div class="table-empty">Chargement...</div>
+        </div>
+      </div>
+
+      <!-- Alertes expiration -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📅 Expirations à surveiller</span>
+        </div>
+        <div class="card-body" id="expirAlertesEl">
+          <div class="table-empty">Chargement...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Backup -->
+    <div class="card" id="backupCard" style="display:none">
+      <div class="card-header">
+        <span class="card-title">💾 Sauvegarde & Restauration</span>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+          <div>
+            <h4 style="margin-bottom:.5rem;font-size:.95rem">Sauvegarder la base de données</h4>
+            <p style="font-size:.85rem;color:var(--text-secondary);margin-bottom:1rem">
+              Génère un fichier <code>.sql</code> complet que vous pouvez stocker en lieu sûr.
+            </p>
+            <button class="btn btn-success" id="btnBackup2">💾 Télécharger la sauvegarde</button>
+          </div>
+          <div>
+            <h4 style="margin-bottom:.5rem;font-size:.95rem">Restaurer depuis un fichier</h4>
+            <div class="alert alert-warning" style="margin-bottom:.75rem">
+              ⚠️ La restauration remplace toutes les données actuelles.
+            </div>
+            <button class="btn btn-warning" id="btnRestore2">📂 Choisir un fichier .sql</button>
+          </div>
+        </div>
+        <input type="file" id="sqlFileInput" accept=".sql" style="display:none">
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script type="module">
+  import { requireAuth, initSidebar, initDarkMode } from '../js/utils.js';
+  // La visibilité des sections est gérée dans stats.js après chargement
+</script>
+<script type="module" src="../js/stats.js"></script>
+<script>
+  // Rendre les sections visibles une fois le DOM prêt (stats.js les affiche après fetch)
+  // Petite astuce : observer le loader
+  const observer = new MutationObserver(() => {
+    const loader = document.getElementById('statsLoader');
+    if (loader && loader.style.display === 'none') {
+      ['statsContent','vendeurCard','chartsRow','chartsRow2','backupCard'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = '';
+      });
+      // Bouton backup dans la section dédiée
+      document.getElementById('btnBackup2')?.addEventListener('click', () => {
+        document.getElementById('btnBackup')?.click();
+      });
+      document.getElementById('btnRestore2')?.addEventListener('click', () => {
+        document.getElementById('btnRestore')?.click();
+      });
+      observer.disconnect();
+    }
+  });
+  observer.observe(document.getElementById('statsLoader') || document.body, { attributes: true, attributeFilter: ['style'] });
+</script>
+</body>
+</html>

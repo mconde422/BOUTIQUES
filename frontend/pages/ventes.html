@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ventes — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    #medDropdown {
+      display: none;
+      border: 1px solid var(--border-color);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--bg-card);
+      max-height: 280px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+    }
+    .total-preview {
+      background: var(--color-primary-light);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
+    .total-preview__label { font-size: .8rem; color: var(--text-secondary); }
+    .total-preview__value { font-size: 2rem; font-weight: 800; color: var(--color-primary); }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html"><span class="sidebar__link-icon">🏠</span> Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html"><span class="sidebar__link-icon">💊</span> Médicaments</a>
+    <a class="sidebar__link active" href="ventes.html"><span class="sidebar__link-icon">🧾</span> Ventes</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="users.html" data-admin-only><span class="sidebar__link-icon">👥</span> Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only><span class="sidebar__link-icon">📊</span> Statistiques</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">🧾 Ventes</span>
+    <div class="topbar__actions">
+      <button class="btn btn-primary" id="newVenteBtn">➕ Nouvelle vente</button>
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Section historique (admin) -->
+    <div id="ventesListSection">
+      <div class="page-header">
+        <div>
+          <div class="page-header__title">Historique des ventes</div>
+          <div class="page-header__sub">Consultez toutes les transactions</div>
+        </div>
+      </div>
+
+      <!-- Filtres admin -->
+      <div class="toolbar">
+        <div class="toolbar__search search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="search" class="search-input" id="searchInput" placeholder="Médicament, vendeur...">
+        </div>
+        <div class="toolbar__filters">
+          <input type="date" class="form-control" id="filterDateDebut" title="Date début">
+          <input type="date" class="form-control" id="filterDateFin" title="Date fin">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table" id="ventesTable">
+            <thead>
+              <tr>
+                <th>Médicament</th>
+                <th>Quantité</th>
+                <th>Prix unitaire</th>
+                <th>Total</th>
+                <th>Vendeur</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td colspan="6"><div class="table-empty">Chargement...</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="pagination" class="pagination"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Modal Nouvelle Vente ──────────────────────────────────── -->
+<div id="venteModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">🧾 Nouvelle vente</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="venteForm">
+        <input type="hidden" id="selectedMedId">
+        <input type="hidden" id="selectedMedPrix">
+        <input type="hidden" id="selectedMedNom">
+
+        <div class="form-group">
+          <label class="form-label">Médicament <span>*</span></label>
+          <div style="position:relative">
+            <input
+              class="form-control"
+              type="search"
+              id="searchMedicament"
+              placeholder="Tapez pour rechercher..."
+              autocomplete="off"
+            >
+            <div id="medDropdown"></div>
+          </div>
+          <div id="stockDisponible" style="font-size:.8rem;color:var(--text-muted);margin-top:.25rem"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="quantite">Quantité <span>*</span></label>
+          <input
+            class="form-control"
+            type="number"
+            id="quantite"
+            name="quantite"
+            min="1"
+            value="1"
+            required
+          >
+        </div>
+
+        <div class="total-preview">
+          <div class="total-preview__label">Total à encaisser</div>
+          <div class="total-preview__value" id="totalPreview">—</div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="modalCancel">Annuler</button>
+      <button class="btn btn-success btn-lg" type="submit" form="venteForm">✅ Valider la vente</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/ventes.js"></script>
+</body>
+</html>
