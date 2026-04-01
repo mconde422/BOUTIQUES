@@ -19,12 +19,15 @@
   </div>
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
-    <a class="sidebar__link" href="dashboard.html"><span class="sidebar__link-icon">🏠</span> Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html"><span class="sidebar__link-icon">💊</span> Médicaments</a>
-    <a class="sidebar__link" href="ventes.html"><span class="sidebar__link-icon">🧾</span> Ventes</a>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
-    <a class="sidebar__link active" href="users.html" data-admin-only><span class="sidebar__link-icon">👥</span> Utilisateurs</a>
-    <a class="sidebar__link" href="stats.html" data-admin-only><span class="sidebar__link-icon">📊</span> Statistiques</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link active" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
   </nav>
   <div class="sidebar__footer">
     <div class="sidebar__user">
@@ -34,14 +37,14 @@
         <div class="sidebar__role" id="sidebarRole">—</div>
       </div>
     </div>
-    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
   </div>
 </aside>
 
 <!-- ── Main ─────────────────────────────────────────────────── -->
 <div class="main-content">
   <header class="topbar">
-    <span class="topbar__title">👥 Utilisateurs</span>
+    <span class="topbar__title">Utilisateurs</span>
     <div class="topbar__actions">
       <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
     </div>
@@ -53,7 +56,7 @@
         <div class="page-header__title">Gestion des utilisateurs</div>
         <div class="page-header__sub">Créez et gérez les comptes ADMIN et EMPLOYÉ</div>
       </div>
-      <button class="btn btn-primary" id="addBtn">➕ Nouvel utilisateur</button>
+      <button class="btn btn-primary" type="button" id="addBtn">Nouvel utilisateur</button>
     </div>
 
     <div class="card">

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emprunts — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    .detail-panel {
+      position: fixed;
+      top: 0; right: -420px;
+      width: 420px; height: 100vh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -4px 0 24px rgba(0,0,0,.12);
+      z-index: 200;
+      display: flex; flex-direction: column;
+      transition: right .28s cubic-bezier(.4,0,.2,1);
+      overflow: hidden;
+    }
+    .detail-panel.open { right: 0; }
+    .detail-panel__header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: .875rem 1rem; border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .detail-panel__body { flex: 1; overflow-y: auto; padding: 1rem; }
+    .main-content { transition: margin-right .28s cubic-bezier(.4,0,.2,1); }
+    .main-content.panel-open { margin-right: 420px; }
+    @media (max-width: 900px) {
+      .detail-panel { width: 100%; right: -100%; }
+      .main-content.panel-open { margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link active" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content" id="mainContent">
+  <header class="topbar">
+    <span class="topbar__title">Emprunts clients</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Crédit médicaments</div>
+        <div class="page-header__sub">Suivi des emprunts et remboursements clients</div>
+      </div>
+      <button class="btn btn-primary" id="addBtn" type="button">Nouvel emprunt</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="stats-grid" style="margin-bottom:1.25rem">
+      <div class="card card-body stat-card stat-card--warning">
+        <div class="stat-card__label">En attente</div>
+        <div class="stat-card__value" id="kpiEnAttente">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--primary">
+        <div class="stat-card__label">En cours</div>
+        <div class="stat-card__value" id="kpiEnCours">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--danger">
+        <div class="stat-card__label">Total dû</div>
+        <div class="stat-card__value" id="kpiTotalDu" style="font-size:1rem">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--danger">
+        <div class="stat-card__label">En retard</div>
+        <div class="stat-card__value" id="kpiEnRetard">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__label">Total encaissé</div>
+        <div class="stat-card__value" id="kpiEncaisse" style="font-size:1rem">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__label">Soldés</div>
+        <div class="stat-card__value" id="kpiSoldes">—</div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar__search search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" class="search-input" id="searchInput" placeholder="Rechercher un client...">
+      </div>
+      <div class="toolbar__filters">
+        <select class="form-control form-select" id="filterStatut" title="Filtrer par statut" aria-label="Filtrer par statut" style="width:auto">
+          <option value="">Tous les statuts</option>
+          <option value="EN_ATTENTE">En attente</option>
+          <option value="ACTIF">Actifs</option>
+          <option value="PARTIEL">Partiels</option>
+          <option value="SOLDE">Soldés</option>
+          <option value="ANNULE">Annulés</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="empruntTable">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Dates</th>
+              <th>Montant</th>
+              <th>Remboursé</th>
+              <th>Reste dû</th>
+              <th>Statut</th>
+              <th>Créé par</th>
+              <th>Description</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Panneau détail ────────────────────────────────────────── -->
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-panel__header">
+    <span style="font-weight:700">Détail emprunt</span>
+    <button class="modal-close" type="button" id="detailClose">✕</button>
+  </div>
+  <div class="detail-panel__body" id="detailBody"></div>
+</div>
+
+<!-- ── Modal Nouvel / Modifier emprunt ───────────────────────── -->
+<div id="empruntModal" class="modal-overlay">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nouvel emprunt client</h2>
+      <button class="modal-close" type="button" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="empruntForm">
+
+        <!-- Section client -->
+        <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.75rem;letter-spacing:.05em">
+          Informations client
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="client_prenom">Prénom <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="text" id="client_prenom" name="client_prenom" required placeholder="ex: Mamadou">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="client_nom">Nom <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="text" id="client_nom" name="client_nom" required placeholder="ex: Diallo">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="client_telephone">Téléphone</label>
+            <input class="form-control" type="text" id="client_telephone" name="client_telephone" placeholder="ex: +224 620 000 000">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="client_age">Âge</label>
+            <input class="form-control" type="number" id="client_age" name="client_age" min="1" max="120" placeholder="ex: 35">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="client_profession">Profession</label>
+            <input class="form-control" type="text" id="client_profession" name="client_profession" placeholder="ex: Enseignant">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="client_adresse">Adresse</label>
+            <input class="form-control" type="text" id="client_adresse" name="client_adresse" placeholder="ex: Quartier Madina">
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:1rem 0">
+
+        <!-- Section emprunt -->
+        <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.75rem;letter-spacing:.05em">
+          Détails de l'emprunt
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Médicaments / description</label>
+          <input class="form-control" type="text" id="description" name="description" placeholder="ex: Doliprane x10, Amoxicilline x20...">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="montant_total">Montant (GNF) <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="number" id="montant_total" name="montant_total" min="1" step="1" required placeholder="ex: 150000">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="taux_penalite">Taux pénalité (%)</label>
+            <input class="form-control" type="number" id="taux_penalite" name="taux_penalite" min="0" max="100" step="0.5" value="0" placeholder="0">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="date_emprunt">Date d'emprunt <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="date" id="date_emprunt" name="date_emprunt" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="date_echeance">Date d'échéance <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="date" id="date_echeance" name="date_echeance" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="notes">Notes internes</label>
+          <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Remarques, conditions particulières..."></textarea>
+        </div>
+
+        <!-- Info statut selon rôle -->
+        <div id="noteStatutAdmin" style="display:none;padding:.6rem .75rem;background:var(--color-primary-light);border-radius:var(--radius);font-size:.82rem;color:var(--color-primary)">
+          En tant qu'admin, cet emprunt sera activé immédiatement.
+        </div>
+
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="empruntForm">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal Encaissement ────────────────────────────────────── -->
+<div id="encaisserModal" class="modal-overlay">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <h2 class="modal-title">Encaisser un versement</h2>
+      <button class="modal-close" type="button" id="encaisserClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-bottom:1rem;font-size:.9rem">
+        Reste dû : <strong id="encaisserReste">—</strong>
+      </p>
+      <form id="encaisserForm">
+        <div class="form-group">
+          <label class="form-label" for="encaisserMontant">Montant versé (GNF) <span style="color:var(--color-danger)">*</span></label>
+          <input class="form-control" type="number" id="encaisserMontant" min="1" step="1" required placeholder="Montant reçu du client">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="encaisserCancel">Annuler</button>
+      <button class="btn btn-success" type="submit" form="encaisserForm">Confirmer le versement</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/emprunts.js"></script>
+</body>
+</html>

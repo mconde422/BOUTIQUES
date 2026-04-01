@@ -98,20 +98,36 @@ function renderAlerteExpiration(items) {
   }).join('');
 }
 
+let allMeds = [];
+
 async function loadEmployeeView() {
-  // Afficher les médicaments en rupture pour info
   try {
-    const { rows } = await api.get('/medicaments?limit=5');
-    const el = document.getElementById('employeeMeds');
-    if (el && rows.length) {
-      el.innerHTML = rows.map(m => `
-        <tr>
-          <td>${escapeHtml(m.nom)}</td>
-          <td>${escapeHtml(m.categorie || '—')}</td>
-          <td>${formatPrice(m.prix)}</td>
-          <td><span class="badge ${m.stock <= m.stock_minimum ? 'badge-warning' : 'badge-success'}">${m.stock}</span></td>
-        </tr>
-      `).join('');
-    }
+    const { rows } = await api.get('/medicaments?limit=500');
+    allMeds = rows;
+    renderEmployeeMeds(allMeds);
+
+    document.getElementById('empSearchInput')?.addEventListener('input', (e) => {
+      const term = e.target.value.trim().toLowerCase();
+      renderEmployeeMeds(
+        term ? allMeds.filter(m => m.nom.toLowerCase().includes(term)) : allMeds
+      );
+    });
   } catch (err) { /* silencieux */ }
+}
+
+function renderEmployeeMeds(rows) {
+  const el = document.getElementById('employeeMeds');
+  if (!el) return;
+  if (!rows.length) {
+    el.innerHTML = `<tr><td colspan="4"><div class="table-empty">Aucun médicament trouvé</div></td></tr>`;
+    return;
+  }
+  el.innerHTML = rows.map(m => `
+    <tr>
+      <td><strong>${escapeHtml(m.nom)}</strong></td>
+      <td>${escapeHtml(m.categorie || '—')}</td>
+      <td>${formatPrice(m.prix)}</td>
+      <td><span class="badge ${m.stock === 0 ? 'badge-danger' : m.stock <= m.stock_minimum ? 'badge-warning' : 'badge-success'}">${m.stock}</span></td>
+    </tr>
+  `).join('');
 }

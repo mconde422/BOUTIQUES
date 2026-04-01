@@ -14,7 +14,7 @@ exports.rapportVentes = async (req, res, next) => {
 
     if (dateDebut) { where += ' AND DATE(v.date_vente) >= ?'; params.push(dateDebut); }
     if (dateFin)   { where += ' AND DATE(v.date_vente) <= ?'; params.push(dateFin); }
-    if (vendeur_id){ where += ' AND v.vendeur_id = ?';        params.push(vendeur_id); }
+    if (vendeur_id){ where += ' AND v.vendeur_id = ?';        params.push(parseInt(vendeur_id) || 0); }
 
     const [lignes] = await db.execute(
       `SELECT
@@ -104,6 +104,7 @@ exports.rapportStock = async (req, res, next) => {
 exports.rapportExpirations = async (req, res, next) => {
   try {
     const { jours = 90 } = req.query;
+    const safeJours = parseInt(jours) || 90;
 
     const [expires] = await db.execute(
       `SELECT m.*, f.nom AS fournisseur_nom,
@@ -112,9 +113,8 @@ exports.rapportExpirations = async (req, res, next) => {
        LEFT JOIN fournisseurs f ON m.fournisseur_id = f.id
        WHERE m.is_deleted = FALSE
          AND m.date_expiration IS NOT NULL
-         AND m.date_expiration <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-       ORDER BY m.date_expiration ASC`,
-      [parseInt(jours)]
+         AND m.date_expiration <= DATE_ADD(CURDATE(), INTERVAL ${safeJours} DAY)
+       ORDER BY m.date_expiration ASC`
     );
 
     const expires_passees = expires.filter(m => m.jours_restants < 0);
@@ -171,6 +171,53 @@ exports.rapportFinancier = async (req, res, next) => {
     );
 
     res.json({ parJour, parMois, totaux, dettes });
+  } catch (err) { next(err); }
+};
+
+// ── Rapport produits (performances) ───────────────────────────
+exports.rapportProduits = async (req, res, next) => {
+  try {
+    const { dateDebut, dateFin } = req.query;
+    let where = '1=1';
+    const params = [];
+    if (dateDebut) { where += ' AND DATE(v.date_vente) >= ?'; params.push(dateDebut); }
+    if (dateFin)   { where += ' AND DATE(v.date_vente) <= ?'; params.push(dateFin); }
+
+    const [topVentes] = await db.execute(
+      `SELECT m.nom, m.categorie, m.prix,
+              COUNT(v.id) AS nb_ventes,
+              COALESCE(SUM(v.quantite),   0) AS qt_vendue,
+              COALESCE(SUM(v.prix_total), 0) AS ca
+       FROM medicaments m
+       LEFT JOIN ventes v ON v.medicament_id = m.id AND ${where}
+       WHERE m.is_deleted = FALSE
+       GROUP BY m.id, m.nom, m.categorie, m.prix
+       ORDER BY qt_vendue DESC`,
+      params
+    );
+
+    const [parCategorie] = await db.execute(
+      `SELECT m.categorie,
+              COUNT(DISTINCT m.id)        AS nb_produits,
+              COALESCE(SUM(v.quantite),   0) AS qt_vendue,
+              COALESCE(SUM(v.prix_total), 0) AS ca
+       FROM medicaments m
+       LEFT JOIN ventes v ON v.medicament_id = m.id AND ${where}
+       WHERE m.is_deleted = FALSE AND m.categorie IS NOT NULL
+       GROUP BY m.categorie
+       ORDER BY ca DESC`,
+      params
+    );
+
+    const [[totaux]] = await db.execute(
+      `SELECT COUNT(DISTINCT m.id) AS nb_produits,
+              COUNT(DISTINCT m.categorie) AS nb_categories,
+              SUM(m.stock) AS stock_total,
+              SUM(m.stock * m.prix) AS valeur_stock
+       FROM medicaments m WHERE m.is_deleted = FALSE`
+    );
+
+    res.json({ topVentes, parCategorie, totaux });
   } catch (err) { next(err); }
 };
 

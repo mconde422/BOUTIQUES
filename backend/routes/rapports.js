@@ -4,6 +4,7 @@ const verify      = require('../middlewares/auth');
 const requireRole = require('../middlewares/role');
 
 router.get('/ventes',       verify, requireRole('ADMIN'), ctrl.rapportVentes);
+router.get('/produits',     verify, requireRole('ADMIN'), ctrl.rapportProduits);
 router.get('/stock',        verify, requireRole('ADMIN'), ctrl.rapportStock);
 router.get('/expirations',  verify, requireRole('ADMIN'), ctrl.rapportExpirations);
 router.get('/financier',    verify, requireRole('ADMIN'), ctrl.rapportFinancier);

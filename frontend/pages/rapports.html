@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rapports — PharmaCie Pro</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <style>
+    @media print {
+      .sidebar, .topbar, .rapport-controls, .no-print { display: none !important; }
+      .main-content { margin: 0 !important; padding: 0 !important; }
+      .page-content { padding: 0 !important; }
+    }
+    .rapport-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items: flex-end;
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+    }
+    .rapport-controls .form-group { margin: 0; min-width: 150px; }
+    .rapport-controls label { font-size: .8rem; }
+    #rapportContent { min-height: 200px; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link active" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Rapports</span>
+    <div class="topbar__actions">
+      <button class="btn btn-outline no-print" type="button" id="btnImprimer" style="display:none">Imprimer</button>
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- Contrôles -->
+    <div class="rapport-controls no-print">
+
+      <div class="form-group">
+        <label class="form-label" for="rapportType">Type de rapport</label>
+        <select class="form-control form-select" id="rapportType"></select>
+      </div>
+
+      <div id="dateGroup" style="display:flex;gap:.5rem;align-items:flex-end">
+        <div class="form-group">
+          <label class="form-label" for="dateDebut">Du</label>
+          <input class="form-control" type="date" id="dateDebut">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="dateFin">Au</label>
+          <input class="form-control" type="date" id="dateFin">
+        </div>
+      </div>
+
+      <div id="vendeurGroup" style="display:none">
+        <div class="form-group">
+          <label class="form-label" for="vendeurFilter">Vendeur</label>
+          <select class="form-control form-select" id="vendeurFilter">
+            <option value="">Tous les vendeurs</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="joursGroup" style="display:none">
+        <div class="form-group">
+          <label class="form-label" for="joursExpir">Horizon (jours)</label>
+          <input class="form-control" type="number" id="joursExpir" value="90" min="1" style="width:100px">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" type="button" id="btnGenerer">Générer</button>
+    </div>
+
+    <!-- Contenu du rapport -->
+    <div id="rapportContent"></div>
+
+  </main>
+</div>
+
+<script type="module" src="../js/rapports.js"></script>
+</body>
+</html>

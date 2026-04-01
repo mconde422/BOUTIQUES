@@ -1,5 +1,5 @@
 /**
- * ventes.js — Gestion des ventes
+ * ventes.js — Caisse avec panier multi-produits
  */
 
 import api from './api.js';
@@ -8,44 +8,47 @@ import {
   formatPrice, formatDateTime, debounce, renderPagination,
 } from './utils.js';
 
-const user = requireAuth();
+const user    = requireAuth();
+const isAdmin = user?.role === 'ADMIN';
+
 if (user) {
   initSidebar(user);
   initDarkMode();
   init();
 }
 
-const isAdmin = user?.role === 'ADMIN';
-let state = { page: 1, limit: 20, search: '', dateDebut: '', dateFin: '' };
 let medicaments = [];
+let cart        = []; // { id, nom, prix, quantite }
+let selectedMed = null;
+let state       = { page: 1, limit: 20, search: '', dateDebut: '', dateFin: '' };
+let historyOpen = false;
 
 function init() {
   loadMedicaments();
 
-  // Recherche médicament dans le formulaire de vente
-  const searchMed = document.getElementById('searchMedicament');
-  searchMed?.addEventListener('input', debounce(() => {
-    const term = searchMed.value.trim().toLowerCase();
-    renderDropdown(medicaments.filter(m =>
-      m.nom.toLowerCase().includes(term) && m.stock > 0
-    ));
-  }, 200));
+  // Recherche médicament
+  const searchEl = document.getElementById('searchMedicament');
+  searchEl?.addEventListener('input', debounce(() => {
+    const term = searchEl.value.trim().toLowerCase();
+    if (!term) { hideDropdown(); selectedMed = null; syncAddBtn(); return; }
+    renderDropdown(medicaments.filter(m => m.nom.toLowerCase().includes(term) && m.stock > 0));
+  }, 150));
 
-  // Formulaire vente
-  document.getElementById('venteForm')?.addEventListener('submit', handleVente);
-
-  // Fermer modal
-  document.getElementById('modalClose')?.addEventListener('click', closeVenteModal);
-  document.getElementById('modalCancel')?.addEventListener('click', closeVenteModal);
-  document.getElementById('venteModal')?.addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) closeVenteModal();
+  searchEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { hideDropdown(); }
   });
 
-  document.getElementById('newVenteBtn')?.addEventListener('click', openVenteModal);
+  document.getElementById('quantite')?.addEventListener('input', updatePreview);
+  document.getElementById('btnAjouter')?.addEventListener('click', addToCart);
+  document.getElementById('btnVider')?.addEventListener('click', clearCart);
+  document.getElementById('btnValider')?.addEventListener('click', validerVente);
 
-  // Filtres (admin)
-  if (isAdmin) {
-    loadVentes();
+  // Historique (admin uniquement)
+  const histSection = document.getElementById('ventesListSection');
+  if (!isAdmin) {
+    if (histSection) histSection.style.display = 'none';
+  } else {
+    document.getElementById('historyToggle')?.addEventListener('click', toggleHistory);
 
     document.getElementById('searchInput')?.addEventListener('input',
       debounce((e) => { state.search = e.target.value.trim(); state.page = 1; loadVentes(); }, 300)
@@ -56,17 +59,24 @@ function init() {
     document.getElementById('filterDateFin')?.addEventListener('change', (e) => {
       state.dateFin = e.target.value; state.page = 1; loadVentes();
     });
-  } else {
-    document.getElementById('ventesListSection').style.display = 'none';
   }
+
+  // Fermer dropdown si clic extérieur
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#searchMedicament') && !e.target.closest('#medDropdown')) {
+      hideDropdown();
+    }
+  });
 }
 
 async function loadMedicaments() {
   try {
     const { rows } = await api.get('/medicaments?limit=500');
     medicaments = rows;
-  } catch (err) { /* silencieux */ }
+  } catch (_) {}
 }
+
+// ── Dropdown ────────────────────────────────────────────────────
 
 function renderDropdown(items) {
   const dd = document.getElementById('medDropdown');
@@ -79,8 +89,8 @@ function renderDropdown(items) {
   }
 
   dd.innerHTML = items.slice(0, 8).map(m => `
-    <div class="dropdown-item" onclick="selectMed(${m.id}, '${escapeHtml(m.nom)}', ${m.prix}, ${m.stock})"
-         style="padding:.6rem 1rem;cursor:pointer;font-size:.875rem;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;transition:background var(--transition);"
+    <div class="dropdown-item" data-id="${m.id}"
+         style="padding:.6rem 1rem;cursor:pointer;font-size:.875rem;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center"
          onmouseover="this.style.background='var(--bg-hover)'" onmouseout="this.style.background=''">
       <div>
         <div style="font-weight:600">${escapeHtml(m.nom)}</div>
@@ -92,72 +102,158 @@ function renderDropdown(items) {
       </div>
     </div>
   `).join('');
+
+  dd.querySelectorAll('.dropdown-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const med = items.find(m => m.id === parseInt(el.dataset.id, 10));
+      if (med) selectMed(med);
+    });
+  });
+
   dd.style.display = 'block';
 }
 
-window.selectMed = (id, nom, prix, stock) => {
-  document.getElementById('selectedMedId').value   = id;
-  document.getElementById('selectedMedNom').value  = nom;
-  document.getElementById('selectedMedPrix').value = prix;
-  document.getElementById('searchMedicament').value = nom;
-  document.getElementById('medDropdown').style.display = 'none';
-  document.getElementById('stockDisponible').textContent = `Stock disponible : ${stock}`;
-  document.getElementById('quantite').max = stock;
-  updateTotal();
-};
-
-document.getElementById('quantite')?.addEventListener('input', updateTotal);
-
-function updateTotal() {
-  const prix    = parseFloat(document.getElementById('selectedMedPrix')?.value || 0);
-  const quantite = parseInt(document.getElementById('quantite')?.value || 0);
-  const total   = isNaN(prix * quantite) ? 0 : prix * quantite;
-  const el      = document.getElementById('totalPreview');
-  if (el) el.textContent = formatPrice(total);
+function hideDropdown() {
+  const dd = document.getElementById('medDropdown');
+  if (dd) dd.style.display = 'none';
 }
 
-function openVenteModal() {
-  document.getElementById('venteForm')?.reset();
-  document.getElementById('selectedMedId').value   = '';
-  document.getElementById('selectedMedPrix').value = '';
+function selectMed(med) {
+  selectedMed = med;
+  document.getElementById('searchMedicament').value = med.nom;
+  document.getElementById('stockDisponible').textContent = `Stock disponible : ${med.stock}`;
+  document.getElementById('quantite').max = med.stock;
+  document.getElementById('quantite').value = 1;
+  hideDropdown();
+  syncAddBtn();
+  updatePreview();
+}
+
+function syncAddBtn() {
+  const btn = document.getElementById('btnAjouter');
+  if (btn) btn.disabled = !selectedMed;
+}
+
+function updatePreview() {
+  if (!selectedMed) return;
+  const qty = parseInt(document.getElementById('quantite')?.value, 10) || 0;
+}
+
+// ── Panier ──────────────────────────────────────────────────────
+
+function addToCart() {
+  if (!selectedMed) return;
+  const qty = parseInt(document.getElementById('quantite').value, 10) || 1;
+
+  if (qty < 1) { toast('Quantité invalide.', 'warning'); return; }
+  if (qty > selectedMed.stock) {
+    toast(`Stock insuffisant. Max : ${selectedMed.stock}`, 'warning');
+    return;
+  }
+
+  const existing = cart.find(i => i.id === selectedMed.id);
+  if (existing) {
+    const newQty = existing.quantite + qty;
+    if (newQty > selectedMed.stock) {
+      toast(`Stock insuffisant. Max : ${selectedMed.stock}`, 'warning');
+      return;
+    }
+    existing.quantite = newQty;
+  } else {
+    cart.push({ id: selectedMed.id, nom: selectedMed.nom, prix: selectedMed.prix, quantite: qty });
+  }
+
+  // Réinitialiser la sélection
+  selectedMed = null;
+  document.getElementById('searchMedicament').value = '';
   document.getElementById('stockDisponible').textContent = '';
-  document.getElementById('totalPreview').textContent    = '—';
-  document.getElementById('medDropdown').style.display   = 'none';
-  document.getElementById('venteModal').classList.add('open');
+  document.getElementById('quantite').value = 1;
+  syncAddBtn();
+
+  renderCart();
 }
 
-function closeVenteModal() {
-  document.getElementById('venteModal').classList.remove('open');
+function removeFromCart(id) {
+  cart = cart.filter(i => i.id !== id);
+  renderCart();
 }
 
-async function handleVente(e) {
-  e.preventDefault();
-  const btn           = e.target.querySelector('button[type=submit]');
-  const medicament_id = parseInt(document.getElementById('selectedMedId').value);
-  const quantite      = parseInt(document.getElementById('quantite').value);
+function clearCart() {
+  cart = [];
+  renderCart();
+}
 
-  if (!medicament_id) {
-    toast('Veuillez sélectionner un médicament.', 'warning');
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  const totalEl   = document.getElementById('cartTotal');
+  const countEl   = document.getElementById('cartCount');
+  const btnVider  = document.getElementById('btnVider');
+  const btnValider= document.getElementById('btnValider');
+
+  if (!cart.length) {
+    container.innerHTML = '<div class="cart-empty">Le panier est vide</div>';
+    totalEl.textContent = '0 GNF';
+    countEl.textContent = '0 article';
+    btnVider.disabled   = true;
+    btnValider.disabled = true;
     return;
   }
-  if (!quantite || quantite < 1) {
-    toast('La quantité doit être au moins 1.', 'warning');
-    return;
-  }
 
+  const total = cart.reduce((s, i) => s + i.prix * i.quantite, 0);
+
+  container.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <div style="flex:1">
+        <div class="cart-item__name">${escapeHtml(item.nom)}</div>
+        <div class="cart-item__detail">${item.quantite} x ${formatPrice(item.prix)}</div>
+      </div>
+      <div class="cart-item__price">${formatPrice(item.prix * item.quantite)}</div>
+      <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${item.id})"
+              style="padding:.2rem .5rem;font-size:.75rem">X</button>
+    </div>
+  `).join('');
+
+  totalEl.textContent = formatPrice(total);
+  countEl.textContent = `${cart.length} article${cart.length > 1 ? 's' : ''}`;
+  btnVider.disabled   = false;
+  btnValider.disabled = false;
+}
+
+window.removeItem = (id) => removeFromCart(id);
+
+async function validerVente() {
+  if (!cart.length) return;
+
+  const btn = document.getElementById('btnValider');
   btn.disabled = true;
+  btn.textContent = '...';
+
   try {
-    const { prix_total, message } = await api.post('/ventes', { medicament_id, quantite });
-    toast(message || `Vente enregistrée : ${formatPrice(prix_total)}`, 'success');
-    closeVenteModal();
-    // Rafraîchir le stock local
-    loadMedicaments();
-    if (isAdmin) loadVentes();
+    const items = cart.map(i => ({ medicament_id: i.id, quantite: i.quantite }));
+    const { message, total } = await api.post('/ventes/batch', { items });
+    toast(`${message} — Total : ${formatPrice(total)}`, 'success');
+    cart = [];
+    renderCart();
+    loadMedicaments(); // Rafraîchir les stocks
+    if (isAdmin && historyOpen) loadVentes();
   } catch (err) {
     toast(err.message, 'error');
   } finally {
     btn.disabled = false;
+    btn.textContent = 'Valider';
   }
+}
+
+// ── Historique ─────────────────────────────────────────────────
+
+function toggleHistory() {
+  historyOpen = !historyOpen;
+  const content  = document.getElementById('historyContent');
+  const chevron  = document.getElementById('historyChevron');
+  content.style.display = historyOpen ? 'block' : 'none';
+  chevron.textContent   = historyOpen ? 'Masquer' : 'Afficher';
+  if (historyOpen && !document.querySelector('#ventesTable tbody tr td')) loadVentes();
+  else if (historyOpen) loadVentes();
 }
 
 async function loadVentes() {
@@ -187,7 +283,7 @@ function renderTable(rows) {
   if (!tbody) return;
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="table-empty"><div class="table-empty-icon">🧾</div>Aucune vente trouvée</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6"><div class="table-empty">Aucune vente trouvée</div></td></tr>`;
     return;
   }
 
@@ -202,11 +298,3 @@ function renderTable(rows) {
     </tr>
   `).join('');
 }
-
-// Fermer dropdown si clic extérieur
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('#searchMedicament') && !e.target.closest('#medDropdown')) {
-    const dd = document.getElementById('medDropdown');
-    if (dd) dd.style.display = 'none';
-  }
-});

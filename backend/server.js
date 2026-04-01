@@ -14,7 +14,7 @@ const app = express();
 
 // ── Middleware globaux ─────────────────────────────────────
 app.use(cors({
-  origin: `http://localhost:${process.env.PORT || 3000}`,
+  origin: `http://localhost:${process.env.PORT || 3001}`,
   credentials: true,
 }));
 app.use(express.json());
@@ -33,6 +33,7 @@ app.use('/api/backup',       require('./routes/backup'));
 app.use('/api/fournisseurs', require('./routes/fournisseurs'));
 app.use('/api/commandes',    require('./routes/commandes'));
 app.use('/api/rapports',     require('./routes/rapports'));
+app.use('/api/emprunts',     require('./routes/emprunts'));
 
 // ── Fallback : servir login.html pour toute autre route ───
 app.get('/', (req, res) => {

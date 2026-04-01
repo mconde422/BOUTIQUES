@@ -5,8 +5,10 @@
 const db = require('./db');
 
 exports.getAll = async ({ page = 1, limit = 20, search = '', dateDebut = '', dateFin = '' } = {}) => {
-  const offset = (parseInt(page) - 1) * parseInt(limit);
-  const like   = `%${search}%`;
+  const safeLimit  = parseInt(limit)  || 20;
+  const safePage   = parseInt(page)   || 1;
+  const safeOffset = (safePage - 1) * safeLimit;
+  const like       = `%${search}%`;
 
   let whereExtra = '';
   const params   = [like, like];
@@ -20,8 +22,6 @@ exports.getAll = async ({ page = 1, limit = 20, search = '', dateDebut = '', dat
     params.push(dateFin);
   }
 
-  params.push(parseInt(limit), offset);
-
   const [rows] = await db.execute(
     `SELECT SQL_CALC_FOUND_ROWS
        v.id, v.quantite, v.prix_unitaire, v.prix_total, v.date_vente,
@@ -33,7 +33,7 @@ exports.getAll = async ({ page = 1, limit = 20, search = '', dateDebut = '', dat
      WHERE (m.nom LIKE ? OR u.username LIKE ?)
      ${whereExtra}
      ORDER BY v.date_vente DESC
-     LIMIT ? OFFSET ?`,
+     LIMIT ${safeLimit} OFFSET ${safeOffset}`,
     params
   );
 
@@ -88,6 +88,7 @@ exports.getStatsTotal = async () => {
 };
 
 exports.getTopProduits = async (limit = 5) => {
+  const safeLimit = parseInt(limit) || 5;
   const [rows] = await db.execute(
     `SELECT m.id, m.nom, m.categorie,
             SUM(v.quantite) AS total_vendu,
@@ -96,8 +97,7 @@ exports.getTopProduits = async (limit = 5) => {
      JOIN medicaments m ON v.medicament_id = m.id
      GROUP BY v.medicament_id, m.id, m.nom, m.categorie
      ORDER BY total_vendu DESC
-     LIMIT ?`,
-    [parseInt(limit)]
+     LIMIT ${safeLimit}`
   );
   return rows;
 };
@@ -117,15 +117,15 @@ exports.getMeilleurVendeur = async () => {
 };
 
 exports.getEvolutionVentes = async (jours = 30) => {
+  const safeJours = parseInt(jours) || 30;
   const [rows] = await db.execute(
     `SELECT DATE(date_vente) AS jour,
             COUNT(*) AS nb_ventes,
             COALESCE(SUM(prix_total), 0) AS revenue
      FROM ventes
-     WHERE date_vente >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+     WHERE date_vente >= DATE_SUB(CURDATE(), INTERVAL ${safeJours} DAY)
      GROUP BY DATE(date_vente)
-     ORDER BY jour ASC`,
-    [parseInt(jours)]
+     ORDER BY jour ASC`
   );
   return rows;
 };

@@ -20,22 +20,15 @@
 
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
-    <a class="sidebar__link active" href="dashboard.html">
-      <span class="sidebar__link-icon">🏠</span> Tableau de bord
-    </a>
-    <a class="sidebar__link" href="medicaments.html">
-      <span class="sidebar__link-icon">💊</span> Médicaments
-    </a>
-    <a class="sidebar__link" href="ventes.html">
-      <span class="sidebar__link-icon">🧾</span> Ventes
-    </a>
+    <a class="sidebar__link active" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
-    <a class="sidebar__link" href="users.html" data-admin-only>
-      <span class="sidebar__link-icon">👥</span> Utilisateurs
-    </a>
-    <a class="sidebar__link" href="stats.html" data-admin-only>
-      <span class="sidebar__link-icon">📊</span> Statistiques
-    </a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
   </nav>
 
   <div class="sidebar__footer">
@@ -46,7 +39,7 @@
         <div class="sidebar__role" id="sidebarRole">—</div>
       </div>
     </div>
-    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">🚪 Déconnexion</button>
+    <button class="btn btn-outline btn-sm btn-block" id="logoutBtn">Déconnexion</button>
   </div>
 </aside>
 
@@ -145,21 +138,36 @@
     <div id="employeeWelcome" style="display:none">
       <div class="page-header">
         <div>
-          <div class="page-header__title">Bonjour 👋</div>
-          <div class="page-header__sub">Enregistrez rapidement une vente</div>
+          <div class="page-header__title">Bonjour</div>
+          <div class="page-header__sub">Catalogue des médicaments disponibles</div>
         </div>
-        <a href="ventes.html" class="btn btn-primary btn-lg">🧾 Nouvelle vente</a>
+        <a href="ventes.html" class="btn btn-primary btn-lg">Nouvelle vente</a>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <span class="card-title">💊 Médicaments disponibles</span>
+          <span class="card-title">Médicaments disponibles</span>
           <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
         </div>
-        <div class="card-body table-wrap">
+        <div class="card-body">
+          <div class="toolbar" style="margin-bottom:.75rem">
+            <div class="toolbar__search search-wrap" style="width:100%">
+              <input type="search" class="search-input" id="empSearchInput"
+                     placeholder="Rechercher un médicament par nom...">
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th></tr></thead>
-            <tbody id="employeeMeds"><tr><td colspan="4"><div class="table-empty">Chargement...</div></td></tr></tbody>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Catégorie</th>
+                <th>Prix</th>
+                <th>Stock</th>
+              </tr>
+            </thead>
+            <tbody id="employeeMeds"></tbody>
           </table>
         </div>
       </div>

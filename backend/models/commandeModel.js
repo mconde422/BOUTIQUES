@@ -5,16 +5,16 @@
 const db = require('./db');
 
 exports.getAll = async ({ page = 1, limit = 20, search = '', statut = '', statut_paiement = '' } = {}) => {
-  const offset = (parseInt(page) - 1) * parseInt(limit);
-  const like   = `%${search}%`;
+  const safeLimit  = parseInt(limit)  || 20;
+  const safePage   = parseInt(page)   || 1;
+  const safeOffset = (safePage - 1) * safeLimit;
+  const like       = `%${search}%`;
 
   let filters = '(c.reference LIKE ? OR f.nom LIKE ?)';
   const params = [like, like];
 
   if (statut)           { filters += ' AND c.statut = ?';           params.push(statut); }
   if (statut_paiement)  { filters += ' AND c.statut_paiement = ?';  params.push(statut_paiement); }
-
-  params.push(parseInt(limit), offset);
 
   const [rows] = await db.execute(
     `SELECT SQL_CALC_FOUND_ROWS
@@ -25,7 +25,7 @@ exports.getAll = async ({ page = 1, limit = 20, search = '', statut = '', statut
      LEFT JOIN users u ON c.created_by = u.id
      WHERE ${filters}
      ORDER BY c.date_commande DESC
-     LIMIT ? OFFSET ?`,
+     LIMIT ${safeLimit} OFFSET ${safeOffset}`,
     params
   );
   const [[{ total }]] = await db.execute('SELECT FOUND_ROWS() AS total');

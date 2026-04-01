@@ -1,10 +1,4 @@
-/**
- * seed.js — Initialise le compte admin par défaut
- * username: admin / password: admin123
- *
- * Usage: node database/seed.js
- */
-
+require('dotenv').config();
 const mysql   = require('mysql2/promise');
 const bcrypt  = require('bcryptjs');
 const path    = require('path');
@@ -23,18 +17,18 @@ async function seed() {
 
   const hash = await bcrypt.hash('admin123', 10);
 
-  // Upsert : insère ou ignore si username existe déjà
+  // Upsert : insère ou met à jour si username existe déjà
   const [result] = await conn.execute(
     `INSERT INTO users (username, password, role)
      VALUES (?, ?, 'ADMIN')
-     ON DUPLICATE KEY UPDATE role = 'ADMIN'`,
+     ON DUPLICATE KEY UPDATE password = VALUES(password), role = 'ADMIN'`,
     ['admin', hash]
   );
 
-  if (result.affectedRows > 0) {
+  if (result.affectedRows === 1) {
     console.log('Compte admin créé : username=admin / password=admin123');
   } else {
-    console.log('Compte admin déjà existant — rôle mis à jour en ADMIN.');
+    console.log('Compte admin mis à jour : username=admin / password=admin123');
   }
 
   // Données de démonstration (médicaments)

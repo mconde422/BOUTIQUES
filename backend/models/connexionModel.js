@@ -13,13 +13,14 @@ exports.log = async ({ user_id, ip_address, user_agent }) => {
 };
 
 exports.getByUser = async (user_id, limit = 20) => {
+  const safeLimit = parseInt(limit) || 20;
   const [rows] = await db.execute(
     `SELECT id, ip_address, user_agent, created_at
      FROM connexions
      WHERE user_id = ?
      ORDER BY created_at DESC
-     LIMIT ?`,
-    [user_id, parseInt(limit)]
+     LIMIT ${safeLimit}`,
+    [user_id]
   );
   return rows;
 };

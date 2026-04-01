@@ -9,14 +9,14 @@ import {
   debounce, renderPagination, fillForm, confirmAction,
 } from './utils.js';
 
-const user = requireAuth();
+const user    = requireAuth();
+const isAdmin = user?.role === 'ADMIN';
+
 if (user) {
   initSidebar(user);
   initDarkMode();
   init();
 }
-
-const isAdmin = user?.role === 'ADMIN';
 let state = { page: 1, limit: 20, search: '', categorie: '' };
 let editingId = null;
 
@@ -28,6 +28,7 @@ function init() {
   }
 
   loadCategories();
+  loadFournisseursSelect();
   loadMedicaments();
 
   // Recherche avec debounce
@@ -58,6 +59,21 @@ function init() {
 
   // Submit formulaire
   document.getElementById('medForm')?.addEventListener('submit', handleSubmit);
+}
+
+async function loadFournisseursSelect() {
+  if (!isAdmin) return;
+  try {
+    const rows = await api.get('/fournisseurs?search=&actif=1');
+    const sel  = document.getElementById('fournisseur_id');
+    if (!sel) return;
+    rows.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value       = f.id;
+      opt.textContent = f.nom;
+      sel.appendChild(opt);
+    });
+  } catch (_) {}
 }
 
 async function loadCategories() {
@@ -99,9 +115,7 @@ async function loadMedicaments() {
 }
 
 function setTableLoading(on) {
-  const spinner = document.getElementById('tableSpinner');
-  const tbody   = document.querySelector('#medTable tbody');
-  if (spinner) spinner.style.display = on ? 'flex' : 'none';
+  const tbody = document.querySelector('#medTable tbody');
   if (tbody && on) tbody.innerHTML = '';
 }
 
@@ -161,6 +175,9 @@ function openModal(med = null) {
   if (med) {
     title.textContent = 'Modifier le médicament';
     fillForm(form, med);
+    // Sélectionner le fournisseur dans le select
+    const sel = document.getElementById('fournisseur_id');
+    if (sel && med.fournisseur_id) sel.value = med.fournisseur_id;
   } else {
     title.textContent = 'Ajouter un médicament';
   }
@@ -175,14 +192,18 @@ function closeModal() {
 
 async function handleSubmit(e) {
   e.preventDefault();
-  const btn  = e.target.querySelector('button[type=submit]');
+  const btn  = document.querySelector('button[form="medForm"]');
+  const fournisseurVal = document.getElementById('fournisseur_id')?.value;
+  const prixAchatVal   = document.getElementById('prix_achat')?.value;
   const data = {
     nom:             document.getElementById('nom').value.trim(),
     categorie:       document.getElementById('categorie').value.trim() || null,
     description:     document.getElementById('description').value.trim() || null,
-    prix:            parseFloat(document.getElementById('prix').value),
-    stock:           parseInt(document.getElementById('stock').value),
-    stock_minimum:   parseInt(document.getElementById('stock_minimum').value) || 10,
+    prix:            parseFloat(document.getElementById('prix').value) || 0,
+    prix_achat:      prixAchatVal ? parseFloat(prixAchatVal) : null,
+    fournisseur_id:  fournisseurVal ? parseInt(fournisseurVal, 10) : null,
+    stock:           parseInt(document.getElementById('stock').value, 10) || 0,
+    stock_minimum:   parseInt(document.getElementById('stock_minimum').value, 10) || 10,
     date_expiration: document.getElementById('date_expiration').value || null,
   };
 

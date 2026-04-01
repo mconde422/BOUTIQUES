@@ -116,7 +116,7 @@ function closeModal() {
 
 async function handleSubmit(e) {
   e.preventDefault();
-  const btn  = e.target.querySelector('button[type=submit]');
+  const btn  = document.querySelector('button[form="userForm"]');
   const data = {
     username: document.getElementById('username').value.trim(),
     role:     document.getElementById('role').value,

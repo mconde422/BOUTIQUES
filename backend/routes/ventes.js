@@ -10,6 +10,7 @@ const validateVente = [
 ];
 
 // Tous les utilisateurs authentifiés peuvent créer une vente
+router.post('/batch', verify, ctrl.createBatch);
 router.post('/', verify, validateVente, ctrl.create);
 
 // Seul l'admin peut voir toutes les ventes
