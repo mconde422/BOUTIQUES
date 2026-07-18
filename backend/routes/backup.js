@@ -14,7 +14,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB max
+  limits: { fileSize: 80 * 1024 * 1024 }, // 80 MB max
   fileFilter: (req, file, cb) => {
     if (file.originalname.endsWith('.sql') || file.mimetype === 'application/octet-stream'
         || file.mimetype === 'text/plain') {
@@ -26,7 +26,7 @@ const upload = multer({
   },
 });
 
-router.get('/download',          verify, requireRole('ADMIN'), ctrl.download);
-router.post('/restore', upload.single('sqlFile'), verify, requireRole('ADMIN'), ctrl.restore);
+router.get('/download', verify, requireRole('ADMIN'), ctrl.download);
+router.post('/restore', verify, requireRole('ADMIN'), upload.single('sqlFile'), ctrl.restore);
 
 module.exports = router;

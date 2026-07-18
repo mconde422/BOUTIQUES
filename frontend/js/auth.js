@@ -3,7 +3,9 @@
  */
 
 import api from './api.js';
-import { toast } from './utils.js';
+import { toast, applyBranding } from './utils.js';
+
+applyBranding();
 
 const form    = document.getElementById('loginForm');
 const btnText = document.getElementById('btnText');
@@ -29,9 +31,7 @@ form?.addEventListener('submit', async (e) => {
   setLoading(true);
 
   try {
-    const { token, user } = await api.post('/auth/login', { username, password });
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(user));
+    await api.post('/auth/login', { username, password });
     window.location.href = '/pages/dashboard.html';
   } catch (err) {
     toast(err.message, 'error');
@@ -39,7 +39,7 @@ form?.addEventListener('submit', async (e) => {
   }
 });
 
-// Déjà connecté → redirection
-if (localStorage.getItem('token')) {
-  window.location.href = '/pages/dashboard.html';
-}
+// Déjà connecté (session active) → redirection
+api.get('/auth/me').then((user) => {
+  if (user) window.location.href = '/pages/dashboard.html';
+}).catch(() => {});

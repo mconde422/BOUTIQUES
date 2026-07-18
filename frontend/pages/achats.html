@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Achats — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link active" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content" id="mainContent">
+  <header class="topbar">
+    <span class="topbar__title">Achats</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Achats fournisseurs</div>
+        <div class="page-header__sub">Coût d'acquisition des produits et suivi des réceptions</div>
+      </div>
+      <button class="btn btn-primary" type="button" id="addBtn">Nouvel achat</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar__search search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" class="search-input" id="searchInput" placeholder="Référence, fournisseur...">
+      </div>
+      <div class="toolbar__filters">
+        <select class="form-control form-select" id="filterStatut" style="width:auto">
+          <option value="">Tous statuts</option>
+          <option value="EN_ATTENTE">En attente</option>
+          <option value="RECUE">Reçue</option>
+          <option value="ANNULEE">Annulée</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="achatsTable">
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Fournisseur</th>
+              <th>Lignes</th>
+              <th>Montant</th>
+              <th>Statut</th>
+              <th>Paiement</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+</div>
+
+<!-- ── Modal détail achat ────────────────────────────────────── -->
+<div id="detailModal" class="modal-overlay">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="detailModalTitle">Détail achat</h2>
+      <button class="modal-close" id="detailModalClose">✕</button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
+  </div>
+</div>
+
+<!-- ── Modal nouvel achat ────────────────────────────────────── -->
+<div id="achatModal" class="modal-overlay">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <h2 class="modal-title">Nouvel achat</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="achatForm">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="fournisseur_id">Fournisseur <span>*</span></label>
+            <select class="form-control form-select" id="fournisseur_id" required>
+              <option value="">— Choisir —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="date_livraison_prevue">Livraison prévue</label>
+            <input class="form-control" type="date" id="date_livraison_prevue">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="notes">Notes</label>
+          <input class="form-control" type="text" id="notes" placeholder="Informations complémentaires">
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border-color);margin:1rem 0">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+          <span style="font-weight:700;font-size:.85rem;text-transform:uppercase;color:var(--text-muted)">Produits</span>
+          <button class="btn btn-sm btn-outline" type="button" id="addLigneBtn">+ Ajouter une ligne</button>
+        </div>
+        <div id="lignesContainer"></div>
+        <div style="text-align:right;margin-top:.75rem;font-weight:700">
+          Total : <span id="montantTotalPreview">0 GNF</span>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="achatForm">Créer l'achat</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/achats.js"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Situation des magasins — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <style>
+    .situation-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .situation-card { border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-card); padding: 1rem; }
+    .situation-card--principale { border-color: var(--color-primary); }
+    .situation-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+    .situation-card__title { font-weight: 700; font-size: .95rem; }
+    .situation-card__grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .situation-card__metric { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .situation-card__value { font-size: 1rem; font-weight: 800; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link active" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Situation des magasins</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Situation des magasins</div>
+        <div class="page-header__sub">Comparatif boutique principale / magasins satellites</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar__filters">
+        <input type="date" class="form-control" id="filterDateDebut" title="Date début">
+        <input type="date" class="form-control" id="filterDateFin" title="Date fin">
+        <button class="btn btn-outline" type="button" id="btnReset">Réinitialiser</button>
+      </div>
+    </div>
+
+    <div class="situation-cards" id="situationCards">
+      <div class="table-empty">Chargement...</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Comparatif</span></div>
+      <div class="table-wrap">
+        <table class="table" id="comparatifTable">
+          <thead>
+            <tr>
+              <th>Magasin</th>
+              <th>CA déduit</th>
+              <th>Bénéfice</th>
+              <th>Dépenses</th>
+              <th>Bénéfice net</th>
+              <th>Valeur actuelle</th>
+              <th>Rotation stock</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="../js/situation-magasins.js"></script>
+</body>
+</html>

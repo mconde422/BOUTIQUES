@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contrôle physique — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <style>
+    .controle-row { display: grid; grid-template-columns: 1.6fr .8fr .8fr .8fr 1.2fr 1.4fr; gap: .6rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--border-color); font-size: .85rem; }
+    .controle-row.header { font-weight: 700; color: var(--text-muted); font-size: .78rem; border-bottom: 2px solid var(--border-color); }
+    .controle-row input, .controle-row select { padding: .35rem .5rem; font-size: .82rem; }
+    .ecart-positive { color: var(--color-success); font-weight: 700; }
+    .ecart-negative { color: var(--color-danger); font-weight: 700; }
+    .history-toggle { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link active" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Contrôle physique</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Nouveau contrôle physique</div>
+        <div class="page-header__sub">Comptage de stock — définitif une fois soumis, peut être partiel</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="magasinSelect">Magasin <span style="color:var(--color-danger)">*</span></label>
+            <select class="form-control form-select" id="magasinSelect">
+              <option value="">Choisir un magasin...</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="libelle">Libellé (optionnel)</label>
+            <input class="form-control" type="text" id="libelle" placeholder="ex: Contrôle mensuel juillet">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label" for="dateControle">Date</label>
+            <input class="form-control" type="date" id="dateControle">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="stockCard" style="display:none">
+      <div class="card-header"><span class="card-title">Comptage (laisser vide les produits non recomptés)</span></div>
+      <div class="card-body">
+        <div class="controle-row header">
+          <div>Produit</div><div>Théorique</div><div>Constaté</div><div>Perte</div><div>Motif</div><div>Écart</div>
+        </div>
+        <div id="stockRows"></div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem;text-align:right">
+      <button class="btn btn-success" type="button" id="btnValider" disabled>Soumettre le contrôle (définitif)</button>
+    </div>
+
+    <!-- Historique -->
+    <div style="margin-top:1.5rem">
+      <div class="card-header history-toggle" id="historyToggle"
+           style="cursor:pointer;background:var(--bg-card);border-radius:var(--radius);padding:.875rem 1rem;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-color)">
+        <span style="font-weight:600">Historique des contrôles</span>
+        <span id="historyChevron" style="font-size:.8rem;color:var(--text-muted)">Afficher</span>
+      </div>
+      <div id="historyContent" style="display:none;margin-top:.5rem">
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table" id="controlesTable">
+              <thead>
+                <tr><th>Magasin</th><th>Libellé</th><th>Produits</th><th>Écart total</th><th>Surplus</th><th>Date</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Détail d'un contrôle (lecture seule) ─────────────────────── -->
+<div id="detailModal" class="modal-overlay">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h2 class="modal-title">Détail du contrôle</h2>
+      <button class="modal-close" type="button" id="detailModalClose">✕</button>
+    </div>
+    <div class="modal-body" id="detailModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="detailModalCancel">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/controle-physique.js"></script>
+</body>
+</html>

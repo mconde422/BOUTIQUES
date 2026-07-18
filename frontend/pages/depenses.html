@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dépenses — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link active" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Dépenses</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Dépenses de la boutique</div>
+        <div class="page-header__sub">Salaires, factures et autres charges</div>
+      </div>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn btn-outline" type="button" id="addCategorieBtn">Catégories</button>
+        <button class="btn btn-primary" type="button" id="addBtn">Ajouter une dépense</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" style="margin-bottom:1.25rem">
+      <div class="card card-body stat-card stat-card--danger">
+        <div class="stat-card__label">Total sur la période</div>
+        <div class="stat-card__value" id="kpiTotal" style="font-size:1.1rem">—</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar__filters">
+        <select class="form-control form-select" id="filterCategorie" style="width:auto">
+          <option value="">Toutes catégories</option>
+        </select>
+        <select class="form-control form-select" id="filterMagasin" style="width:auto">
+          <option value="">Tous les magasins</option>
+        </select>
+        <input type="date" class="form-control" id="filterDateDebut" title="Date début">
+        <input type="date" class="form-control" id="filterDateFin" title="Date fin">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="depensesTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Catégorie</th>
+              <th>Magasin</th>
+              <th>Description</th>
+              <th>Montant</th>
+              <th>Enregistré par</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+</div>
+
+<!-- ── Modal Ajout/Modification dépense ─────────────────────── -->
+<div id="depenseModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nouvelle dépense</h2>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="depenseForm">
+        <div class="form-group">
+          <label class="form-label" for="categorie_id">Catégorie <span>*</span></label>
+          <select class="form-control form-select" id="categorie_id" name="categorie_id" required>
+            <option value="">— Choisir —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="magasin_id">Magasin <span>*</span></label>
+          <select class="form-control form-select" id="magasin_id" name="magasin_id" required>
+            <option value="">— Choisir —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="montant">Montant (GNF) <span>*</span></label>
+          <input class="form-control" type="number" id="montant" name="montant" min="1" step="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="date_depense">Date <span>*</span></label>
+          <input class="form-control" type="date" id="date_depense" name="date_depense" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="description">Description</label>
+          <input class="form-control" type="text" id="description" name="description" placeholder="ex: Facture électricité juillet">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="depenseForm">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal Catégories ──────────────────────────────────────── -->
+<div id="categorieModal" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Catégories de dépenses</h2>
+      <button class="modal-close" id="categorieModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="newCategorieForm" style="display:flex;gap:.5rem;margin-bottom:1rem">
+        <input class="form-control" type="text" id="newCategorieNom" placeholder="Nouvelle catégorie" required>
+        <button class="btn btn-primary" type="submit">Ajouter</button>
+      </form>
+      <div id="categorieList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="categorieModalCloseBtn">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/depenses.js"></script>
+</body>
+</html>

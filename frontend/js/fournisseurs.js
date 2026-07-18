@@ -5,14 +5,15 @@
 import api from './api.js';
 import {
   requireAuth, initSidebar, initDarkMode, toast, escapeHtml,
-  formatPrice, formatDate, debounce, fillForm, confirmAction,
+  formatPrice, formatDate, debounce, fillForm, confirmAction, applyBranding,
 } from './utils.js';
 
+applyBranding();
 let editingId    = null;
 let selectedId   = null;
 let allRows      = [];
 
-const user = requireAuth('ADMIN');
+const user = await requireAuth('ADMIN');
 if (user) {
   initSidebar(user);
   initDarkMode();
@@ -80,7 +81,7 @@ function renderTable(rows) {
         <div style="font-size:.75rem;color:var(--text-muted)">${escapeHtml(f.telephone || '')}</div>
       </td>
       <td>${escapeHtml(f.email || '—')}</td>
-      <td><span class="badge badge-neutral">${f.nb_medicaments} produit${f.nb_medicaments !== 1 ? 's' : ''}</span></td>
+      <td><span class="badge badge-neutral">${f.nb_produits} produit${f.nb_produits !== 1 ? 's' : ''}</span></td>
       <td><span class="badge badge-primary">${f.nb_commandes} commande${f.nb_commandes !== 1 ? 's' : ''}</span></td>
       <td>${f.montant_du > 0
         ? `<span class="badge badge-danger">${formatPrice(f.montant_du)}</span>`
@@ -110,7 +111,7 @@ window.viewFournisseur = async (id) => {
   body.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text-muted)">Chargement...</div>';
 
   try {
-    const { fournisseur: f, medicaments, commandes, stats } = await api.get(`/fournisseurs/${id}`);
+    const { fournisseur: f, produits, commandes, stats } = await api.get(`/fournisseurs/${id}`);
 
     const statutBadge = f.is_active
       ? '<span class="badge badge-success">Actif</span>'
@@ -168,18 +169,18 @@ window.viewFournisseur = async (id) => {
       <!-- Produits fournis -->
       <div class="card" style="margin-bottom:1rem">
         <div class="card-header">
-          <span class="card-title">Produits fournis (${medicaments.length})</span>
+          <span class="card-title">Produits fournis (${produits.length})</span>
         </div>
-        ${medicaments.length ? `
+        ${produits.length ? `
         <div class="table-wrap" style="max-height:200px;overflow-y:auto">
           <table class="table" style="font-size:.82rem">
-            <thead><tr><th>Nom</th><th>Stock</th><th>Prix vente</th><th>Prix achat</th></tr></thead>
+            <thead><tr><th>Nom</th><th>Stock</th><th>Prix gros</th><th>Prix achat</th></tr></thead>
             <tbody>
-              ${medicaments.map(m => `
+              ${produits.map(m => `
                 <tr>
                   <td>${escapeHtml(m.nom)}${m.is_deleted ? ' <span class="badge badge-danger" style="font-size:.65rem">Supprimé</span>' : ''}</td>
                   <td><span class="badge ${m.stock === 0 ? 'badge-danger' : m.stock <= m.stock_minimum ? 'badge-warning' : 'badge-success'}">${m.stock}</span></td>
-                  <td>${formatPrice(m.prix)}</td>
+                  <td>${formatPrice(m.prix_vente_gros)}</td>
                   <td>${m.prix_achat ? formatPrice(m.prix_achat) : '—'}</td>
                 </tr>
               `).join('')}

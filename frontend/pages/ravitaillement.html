@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ravitaillement — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <style>
+    #produitDropdown {
+      display: none;
+      position: absolute;
+      left: 0; right: 0;
+      border: 1px solid var(--border-color);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--bg-card);
+      max-height: 260px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+    }
+    .ravit-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .ravit-layout { grid-template-columns: 1fr; }
+    }
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      padding: .6rem 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item__name { flex: 1; font-weight: 600; font-size: .875rem; }
+    .cart-item__detail { font-size: .78rem; color: var(--text-muted); }
+    .cart-total {
+      background: var(--color-primary-light);
+      border-radius: var(--radius);
+      padding: 1rem;
+      text-align: center;
+      margin-top: 1rem;
+    }
+    .cart-total__label { font-size: .8rem; color: var(--text-secondary); }
+    .cart-total__value { font-size: 1.4rem; font-weight: 800; color: var(--color-primary); }
+    .cart-empty { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: .875rem; }
+    .history-toggle { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link active" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="topbar">
+    <span class="topbar__title">Ravitaillement</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" type="button" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="ravit-layout">
+
+      <!-- Colonne gauche : sélection magasin + produit -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Nouveau ravitaillement</span></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label" for="magasinSelect">Magasin destination <span style="color:var(--color-danger)">*</span></label>
+            <select class="form-control form-select" id="magasinSelect">
+              <option value="">Choisir un magasin...</option>
+            </select>
+            <div id="recouvrementInfo" style="font-size:.8rem;color:var(--text-muted);margin-top:.25rem"></div>
+          </div>
+          <div class="form-group" id="demandeGroup" style="display:none">
+            <label class="form-label" for="demandeSelect">Demande à satisfaire (optionnel)</label>
+            <select class="form-control form-select" id="demandeSelect">
+              <option value="">Aucune (ravitaillement libre)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Produit</label>
+            <div style="position:relative">
+              <input class="form-control" type="search" id="searchProduit"
+                     placeholder="Tapez pour rechercher..." autocomplete="off">
+              <div id="produitDropdown"></div>
+            </div>
+            <div id="stockDisponible" style="font-size:.8rem;color:var(--text-muted);margin-top:.25rem"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div class="form-group">
+              <label class="form-label" for="quantite">Quantité</label>
+              <input class="form-control" type="number" id="quantite" min="1" value="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modeVente">Mode</label>
+              <select class="form-control form-select" id="modeVente">
+                <option value="GROS" selected>Gros</option>
+                <option value="DETAIL">Détail</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" type="button" id="btnAjouter" disabled>Ajouter au panier</button>
+        </div>
+      </div>
+
+      <!-- Colonne droite : panier -->
+      <div class="card" style="position:sticky;top:1rem">
+        <div class="card-header">
+          <span class="card-title">Panier de transfert</span>
+          <span id="cartCount" style="font-size:.8rem;color:var(--text-muted)">0 article</span>
+        </div>
+        <div class="card-body">
+          <div id="cartItems">
+            <div class="cart-empty">Le panier est vide</div>
+          </div>
+          <div class="form-group" style="margin-top:.75rem">
+            <label class="form-label" for="fraisTransport">Frais de transport (GNF, optionnel)</label>
+            <input class="form-control" type="number" id="fraisTransport" min="0" step="1" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="notes">Notes</label>
+            <textarea class="form-control" id="notes" rows="2" placeholder="ex: demande orale du responsable..."></textarea>
+          </div>
+          <div class="cart-total">
+            <div class="cart-total__label">Valeur ajoutée au magasin</div>
+            <div class="cart-total__value" id="cartTotal">0 GNF</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem">
+            <button class="btn btn-outline" type="button" id="btnVider" disabled>Vider</button>
+            <button class="btn btn-success" type="button" id="btnValider" disabled>Valider le ravitaillement</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historique -->
+    <div style="margin-top:1.5rem">
+      <div class="card-header history-toggle" id="historyToggle"
+           style="cursor:pointer;background:var(--bg-card);border-radius:var(--radius);padding:.875rem 1rem;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border-color)">
+        <span style="font-weight:600">Historique des ravitaillements</span>
+        <span id="historyChevron" style="font-size:.8rem;color:var(--text-muted)">Afficher</span>
+      </div>
+
+      <div id="historyContent" style="display:none;margin-top:.5rem">
+        <div class="toolbar" style="margin-bottom:1rem">
+          <div class="toolbar__filters">
+            <select class="form-control form-select" id="filterMagasin" style="width:auto">
+              <option value="">Tous les magasins</option>
+            </select>
+            <select class="form-control form-select" id="filterStatut" style="width:auto">
+              <option value="">Tous les statuts</option>
+              <option value="VALIDE">Validé</option>
+              <option value="ANNULE">Annulé</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table class="table" id="ravitaillementsTable">
+              <thead>
+                <tr>
+                  <th>Magasin</th>
+                  <th>Produits</th>
+                  <th>Créance</th>
+                  <th>Transport</th>
+                  <th>Statut</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="pagination" class="pagination"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script type="module" src="../js/ravitaillement.js"></script>
+</body>
+</html>

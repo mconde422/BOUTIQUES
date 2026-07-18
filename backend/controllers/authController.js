@@ -3,51 +3,48 @@
  */
 
 const bcrypt = require('bcryptjs');
-const jwt    = require('jsonwebtoken');
 const { validationResult } = require('express-validator');
-const userModel      = require('../models/userModel');
-const connexionModel = require('../models/connexionModel');
+const authService     = require('../services/authService');
+const userModel       = require('../models/userModel');
+const connexionModel  = require('../models/connexionModel');
 
 exports.login = async (req, res, next) => {
   try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ error: errors.array()[0].msg });
-    }
-
     const { username, password } = req.body;
+    const user = await authService.login({ username, password });
 
-    const user = await userModel.findByUsername(username);
-    // Message générique pour éviter l'énumération d'utilisateurs
-    if (!user) {
-      return res.status(401).json({ error: 'Identifiants incorrects.' });
-    }
+    // Régénérer la session à chaque connexion (empêche la fixation de session)
+    req.session.regenerate((err) => {
+      if (err) return next(err);
 
-    const match = await bcrypt.compare(password, user.password);
-    if (!match) {
-      return res.status(401).json({ error: 'Identifiants incorrects.' });
-    }
+      req.session.userId   = user.id;
+      req.session.username = user.username;
+      req.session.role     = user.role;
 
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '8h' }
-    );
+      // Enregistrer la connexion (non-bloquant)
+      connexionModel.log({
+        user_id:    user.id,
+        ip_address: req.ip || req.connection?.remoteAddress,
+        user_agent: req.headers['user-agent'],
+      }).catch(() => {});
 
-    // Enregistrer la connexion (non-bloquant)
-    connexionModel.log({
-      user_id:    user.id,
-      ip_address: req.ip || req.connection?.remoteAddress,
-      user_agent: req.headers['user-agent'],
-    }).catch(() => {}); // silencieux si table absente (avant migration)
-
-    res.json({
-      token,
-      user: { id: user.id, username: user.username, role: user.role },
+      req.session.save((saveErr) => {
+        if (saveErr) return next(saveErr);
+        res.json({ user });
+      });
     });
   } catch (err) {
+    if (err.code === 'INVALID') return res.status(401).json({ error: err.message });
     next(err);
   }
+};
+
+exports.logout = (req, res, next) => {
+  req.session.destroy((err) => {
+    if (err) return next(err);
+    res.clearCookie('boutique.sid');
+    res.json({ message: 'Déconnecté.' });
+  });
 };
 
 exports.me = async (req, res, next) => {
@@ -75,7 +72,7 @@ exports.changePassword = async (req, res, next) => {
       return res.status(401).json({ error: 'Ancien mot de passe incorrect.' });
     }
 
-    const hash = await bcrypt.hash(nouveauPassword, 10);
+    const hash = await bcrypt.hash(nouveauPassword, 12);
     await userModel.update(req.user.id, {
       username: user.username,
       role: user.role,

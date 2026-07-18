@@ -1,12 +1,14 @@
 /**
- * rapports.js — Rapports pharmacie
+ * rapports.js — Rapports boutique
  */
 
 import api from './api.js';
 import {
   requireAuth, initSidebar, initDarkMode, escapeHtml,
-  formatPrice, formatDate, formatDateTime,
+  formatPrice, formatDate, formatDateTime, applyBranding, getShopName,
 } from './utils.js';
+
+applyBranding();
 
 // ── TDZ fix : tout déclaré AVANT le if(user) ─────────────────
 
@@ -23,7 +25,7 @@ const RAPPORTS = {
 let currentType = 'ventes';
 let vendeursList = [];
 
-const user = requireAuth('ADMIN');
+const user = await requireAuth('ADMIN');
 if (user) {
   initSidebar(user);
   initDarkMode();
@@ -107,7 +109,7 @@ async function genererRapport() {
               ${periode} · Généré le ${formatDateTime(new Date())}
             </div>
           </div>
-          <div style="text-align:right;font-size:.8rem;color:var(--text-muted);font-weight:600">PharmaCie Pro</div>
+          <div style="text-align:right;font-size:.8rem;color:var(--text-muted);font-weight:600">${escapeHtml(getShopName())}</div>
         </div>
       </div>`;
 
@@ -152,16 +154,16 @@ function renderVentes({ lignes, totaux, parVendeur, parProduit }) {
     ) : ''}
 
     ${parProduit.length ? section('Top produits vendus',
-      table(['Médicament','Catégorie','Qté vendue','CA généré'],
-        parProduit.slice(0,20).map(p => [escapeHtml(p.medicament), escapeHtml(p.categorie||'—'), p.qt_vendue, formatPrice(p.chiffre_affaires)])
+      table(['Produit','Catégorie','Qté vendue','CA généré'],
+        parProduit.slice(0,20).map(p => [escapeHtml(p.produit), escapeHtml(p.categorie||'—'), p.qt_vendue, formatPrice(p.chiffre_affaires)])
       )
     ) : ''}
 
     ${section(`Détail des ${lignes.length} ventes`,
       lignes.length
-        ? table(['Date','Médicament','Catégorie','Qté','Prix unit.','Total','Vendeur'],
+        ? table(['Date','Produit','Catégorie','Qté','Prix unit.','Total','Vendeur'],
             lignes.map(v => [
-              formatDateTime(v.date_vente), escapeHtml(v.medicament), escapeHtml(v.categorie||'—'),
+              formatDateTime(v.date_vente), escapeHtml(v.produit), escapeHtml(v.categorie||'—'),
               v.quantite, formatPrice(v.prix_unitaire), formatPrice(v.prix_total), escapeHtml(v.vendeur)
             ])
           )
@@ -192,9 +194,9 @@ function renderProduits({ topVentes, parCategorie, totaux }) {
     ) : ''}
 
     ${section('Performance produit par produit',
-      table(['Médicament','Catégorie','Prix unit.','Unités vendues','CA généré','Statut'],
+      table(['Produit','Catégorie','Prix unit.','Unités vendues','CA généré','Statut'],
         topVentes.map(p => [
-          escapeHtml(p.nom), escapeHtml(p.categorie||'—'), formatPrice(p.prix),
+          escapeHtml(p.nom), escapeHtml(p.categorie||'—'), formatPrice(p.prix_vente_gros),
           p.qt_vendue,
           formatPrice(p.ca),
           p.qt_vendue > 0
@@ -206,10 +208,10 @@ function renderProduits({ topVentes, parCategorie, totaux }) {
 }
 
 // ── Rapport Stock ────────────────────────────────────────────
-function renderStock({ medicaments, stats }) {
-  const rupture = medicaments.filter(m => m.statut_stock === 'RUPTURE');
-  const faible  = medicaments.filter(m => m.statut_stock === 'FAIBLE');
-  const ok      = medicaments.filter(m => m.statut_stock === 'OK');
+function renderStock({ produits, stats }) {
+  const rupture = produits.filter(m => m.statut_stock === 'RUPTURE');
+  const faible  = produits.filter(m => m.statut_stock === 'FAIBLE');
+  const ok      = produits.filter(m => m.statut_stock === 'OK');
 
   return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:1.5rem">
@@ -221,7 +223,7 @@ function renderStock({ medicaments, stats }) {
     </div>
 
     ${rupture.length ? section(`Ruptures de stock (${rupture.length} produits)`,
-      table(['Médicament','Catégorie','Fournisseur','Seuil min','Expiration'],
+      table(['Produit','Catégorie','Fournisseur','Seuil min','Expiration'],
         rupture.map(m => [
           escapeHtml(m.nom), escapeHtml(m.categorie||'—'), escapeHtml(m.fournisseur_nom||'—'),
           m.stock_minimum, formatDate(m.date_expiration)
@@ -230,7 +232,7 @@ function renderStock({ medicaments, stats }) {
     ) : alerteOk('Aucune rupture de stock')}
 
     ${faible.length ? section(`Stocks faibles (${faible.length} produits)`,
-      table(['Médicament','Catégorie','Stock actuel','Seuil min','Écart'],
+      table(['Produit','Catégorie','Stock actuel','Seuil min','Écart'],
         faible.map(m => [
           escapeHtml(m.nom), escapeHtml(m.categorie||'—'),
           `<strong style="color:var(--color-warning)">${m.stock}</strong>`,
@@ -240,7 +242,7 @@ function renderStock({ medicaments, stats }) {
     ) : ''}
 
     ${ok.length ? section(`Stocks normaux (${ok.length} produits)`,
-      table(['Médicament','Catégorie','Fournisseur','Stock','Seuil min','Expiration'],
+      table(['Produit','Catégorie','Fournisseur','Stock','Seuil min','Expiration'],
         ok.map(m => [
           escapeHtml(m.nom), escapeHtml(m.categorie||'—'), escapeHtml(m.fournisseur_nom||'—'),
           m.stock, m.stock_minimum, formatDate(m.date_expiration)
@@ -258,8 +260,8 @@ function renderExpirations({ expires_passees, expires_proches }) {
     </div>
 
     ${expires_passees.length
-      ? section('Médicaments expirés — à retirer immédiatement',
-          table(['Médicament','Catégorie','Date expiration','Jours dépassés','Stock restant'],
+      ? section('Produits expirés — à retirer immédiatement',
+          table(['Produit','Catégorie','Date expiration','Jours dépassés','Stock restant'],
             expires_passees.map(m => [
               escapeHtml(m.nom), escapeHtml(m.categorie||'—'),
               `<span style="color:var(--color-danger);font-weight:700">${formatDate(m.date_expiration)}</span>`,
@@ -267,11 +269,11 @@ function renderExpirations({ expires_passees, expires_proches }) {
             ])
           )
         )
-      : alerteOk('Aucun médicament expiré')}
+      : alerteOk('Aucun produit expiré')}
 
     ${expires_proches.length
-      ? section('Médicaments expirant bientôt',
-          table(['Médicament','Catégorie','Date expiration','Jours restants','Stock'],
+      ? section('Produits expirant bientôt',
+          table(['Produit','Catégorie','Date expiration','Jours restants','Stock'],
             expires_proches.map(m => [
               escapeHtml(m.nom), escapeHtml(m.categorie||'—'),
               formatDate(m.date_expiration),

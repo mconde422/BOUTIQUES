@@ -5,10 +5,11 @@
 import api from './api.js';
 import {
   requireAuth, initSidebar, initDarkMode, toast, escapeHtml,
-  formatPrice, formatDate, formatDateTime, fillForm, confirmAction,
+  formatPrice, formatDate, formatDateTime, fillForm, confirmAction, applyBranding,
 } from './utils.js';
 
-const user = requireAuth('ADMIN');
+applyBranding();
+const user = await requireAuth('ADMIN');
 if (user) {
   initSidebar(user);
   initDarkMode();
@@ -52,10 +53,8 @@ function renderTable(users) {
     return;
   }
 
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-
   tbody.innerHTML = users.map(u => {
-    const isSelf    = u.id === currentUser.id;
+    const isSelf    = u.id === user.id;
     const roleBadge = u.role === 'ADMIN'
       ? `<span class="badge badge-primary">ADMIN</span>`
       : `<span class="badge badge-neutral">EMPLOYÉ</span>`;
@@ -233,12 +232,12 @@ window.viewUserProfile = async (id) => {
         <div class="card-header"><span class="card-title">🧾 20 dernières ventes</span></div>
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Date</th><th>Médicament</th><th>Quantité</th><th>Total</th></tr></thead>
+            <thead><tr><th>Date</th><th>Produit</th><th>Quantité</th><th>Total</th></tr></thead>
             <tbody>
               ${dernieresVentes.map(v => `
                 <tr>
                   <td>${formatDateTime(v.date_vente)}</td>
-                  <td>${escapeHtml(v.medicament)}</td>
+                  <td>${escapeHtml(v.produit)}</td>
                   <td>${v.quantite}</td>
                   <td><strong>${formatPrice(v.prix_total)}</strong></td>
                 </tr>

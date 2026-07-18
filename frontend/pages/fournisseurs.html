@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fournisseurs — PharmaCie Pro</title>
+  <title>Fournisseurs — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
   <style>
     /* ── Detail Panel ── */
     .detail-panel {
@@ -53,20 +57,30 @@
 <!-- ── Sidebar ──────────────────────────────────────────────── -->
 <aside class="sidebar">
   <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-icon">🛍️</div>
     <div class="sidebar__brand-text">
-      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
       <span class="sidebar__brand-sub">Gestion locale</span>
     </div>
   </div>
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
     <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
     <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
     <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
     <a class="sidebar__link active" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
     <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
     <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
     <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
@@ -158,7 +172,7 @@
       <form id="fournForm">
         <div class="form-group">
           <label class="form-label" for="nom">Nom <span style="color:var(--color-danger)">*</span></label>
-          <input class="form-control" type="text" id="nom" name="nom" maxlength="150" required placeholder="ex: Pharma Distribution SA">
+          <input class="form-control" type="text" id="nom" name="nom" maxlength="150" required placeholder="ex: Distribution Générale SA">
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
@@ -172,7 +186,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="email">Email</label>
-          <input class="form-control" type="email" id="email" name="email" placeholder="ex: contact@pharma.com">
+          <input class="form-control" type="email" id="email" name="email" placeholder="ex: contact@fournisseur.com">
         </div>
         <div class="form-group">
           <label class="form-label" for="adresse">Adresse</label>

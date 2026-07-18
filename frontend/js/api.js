@@ -5,17 +5,11 @@
 
 const API_BASE = '/api';
 
-function getToken() {
-  return localStorage.getItem('token');
-}
-
 async function request(method, endpoint, body = null, isFormData = false) {
   const headers = {};
-  const token   = getToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
   if (!isFormData && body) headers['Content-Type'] = 'application/json';
 
-  const opts = { method, headers };
+  const opts = { method, headers, credentials: 'include' };
   if (body) {
     opts.body = isFormData ? body : JSON.stringify(body);
   }
@@ -27,11 +21,10 @@ async function request(method, endpoint, body = null, isFormData = false) {
     throw new Error('Impossible de contacter le serveur. Vérifiez qu\'il est démarré.');
   }
 
-  // Session expirée ou non authentifié → retour login
+  // Session expirée ou non authentifiée → retour login
+  // (/auth/me est exclu : c'est requireAuth() qui gère lui-même la redirection dans ce cas)
   if (res.status === 401) {
-    if (!endpoint.includes('/auth/login')) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+    if (!endpoint.includes('/auth/login') && !endpoint.includes('/auth/me')) {
       window.location.href = '/pages/login.html';
       return;
     }
@@ -57,16 +50,13 @@ const api = {
   get:    (endpoint)            => request('GET',    endpoint),
   post:   (endpoint, body)      => request('POST',   endpoint, body),
   put:    (endpoint, body)      => request('PUT',    endpoint, body),
+  patch:  (endpoint, body)      => request('PATCH',  endpoint, body),
   delete: (endpoint)            => request('DELETE', endpoint),
   upload: (endpoint, formData)  => request('POST',   endpoint, formData, true),
 
   // Téléchargement de fichier (blob)
   download: async (endpoint, filename) => {
-    const headers = {};
-    const token   = getToken();
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-
-    const res = await fetch(`${API_BASE}${endpoint}`, { headers });
+    const res = await fetch(`${API_BASE}${endpoint}`, { credentials: 'include' });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw new Error(data?.error || `Erreur ${res.status}`);

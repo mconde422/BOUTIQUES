@@ -5,10 +5,11 @@
 import api from './api.js';
 import {
   requireAuth, initSidebar, initDarkMode, toast, escapeHtml,
-  formatPrice, formatDateTime, debounce, renderPagination,
+  formatPrice, formatDateTime, debounce, renderPagination, applyBranding,
 } from './utils.js';
 
-const user    = requireAuth();
+applyBranding();
+const user    = await requireAuth();
 const isAdmin = user?.role === 'ADMIN';
 
 if (user) {
@@ -17,21 +18,22 @@ if (user) {
   init();
 }
 
-let medicaments = [];
-let cart        = []; // { id, nom, prix, quantite }
-let selectedMed = null;
+let produits    = [];
+let cart        = []; // { id, nom, prix, mode_vente, quantite }
+let selectedProduit = null;
 let state       = { page: 1, limit: 20, search: '', dateDebut: '', dateFin: '' };
 let historyOpen = false;
+let lastTransactionId = null;
 
 function init() {
-  loadMedicaments();
+  loadProduits();
 
-  // Recherche médicament
-  const searchEl = document.getElementById('searchMedicament');
+  // Recherche produit
+  const searchEl = document.getElementById('searchProduit');
   searchEl?.addEventListener('input', debounce(() => {
     const term = searchEl.value.trim().toLowerCase();
-    if (!term) { hideDropdown(); selectedMed = null; syncAddBtn(); return; }
-    renderDropdown(medicaments.filter(m => m.nom.toLowerCase().includes(term) && m.stock > 0));
+    if (!term) { hideDropdown(); selectedProduit = null; syncAddBtn(); return; }
+    renderDropdown(produits.filter(m => m.nom.toLowerCase().includes(term) && (m.stock > 0 || m.stock_gros > 0)));
   }, 150));
 
   searchEl?.addEventListener('keydown', (e) => {
@@ -39,9 +41,14 @@ function init() {
   });
 
   document.getElementById('quantite')?.addEventListener('input', updatePreview);
+  document.getElementById('modeVente')?.addEventListener('change', updateStockDisponibleDisplay);
   document.getElementById('btnAjouter')?.addEventListener('click', addToCart);
   document.getElementById('btnVider')?.addEventListener('click', clearCart);
   document.getElementById('btnValider')?.addEventListener('click', validerVente);
+  document.getElementById('rabaisTotal')?.addEventListener('input', renderCart);
+  document.getElementById('btnVoirRecu')?.addEventListener('click', () => {
+    if (lastTransactionId) window.open(`recu.html?id=${lastTransactionId}`, '_blank');
+  });
 
   // Historique (admin uniquement)
   const histSection = document.getElementById('ventesListSection');
@@ -63,16 +70,16 @@ function init() {
 
   // Fermer dropdown si clic extérieur
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('#searchMedicament') && !e.target.closest('#medDropdown')) {
+    if (!e.target.closest('#searchProduit') && !e.target.closest('#medDropdown')) {
       hideDropdown();
     }
   });
 }
 
-async function loadMedicaments() {
+async function loadProduits() {
   try {
-    const { rows } = await api.get('/medicaments?limit=500');
-    medicaments = rows;
+    const { rows } = await api.get('/produits?limit=500');
+    produits = rows;
   } catch (_) {}
 }
 
@@ -97,7 +104,7 @@ function renderDropdown(items) {
         <div style="font-size:.75rem;color:var(--text-muted)">${escapeHtml(m.categorie || '')}</div>
       </div>
       <div style="text-align:right">
-        <div style="font-weight:700;color:var(--color-primary)">${formatPrice(m.prix)}</div>
+        <div style="font-weight:700;color:var(--color-primary)">${formatPrice(m.prix_vente_detail)} <span style="font-weight:400;color:var(--text-muted)">/ ${formatPrice(m.prix_vente_gros)} gros</span></div>
         <div style="font-size:.75rem;color:var(--text-muted)">Stock: ${m.stock}</div>
       </div>
     </div>
@@ -105,8 +112,8 @@ function renderDropdown(items) {
 
   dd.querySelectorAll('.dropdown-item').forEach(el => {
     el.addEventListener('click', () => {
-      const med = items.find(m => m.id === parseInt(el.dataset.id, 10));
-      if (med) selectMed(med);
+      const prod = items.find(m => m.id === parseInt(el.dataset.id, 10));
+      if (prod) selectProduit(prod);
     });
   });
 
@@ -118,54 +125,72 @@ function hideDropdown() {
   if (dd) dd.style.display = 'none';
 }
 
-function selectMed(med) {
-  selectedMed = med;
-  document.getElementById('searchMedicament').value = med.nom;
-  document.getElementById('stockDisponible').textContent = `Stock disponible : ${med.stock}`;
-  document.getElementById('quantite').max = med.stock;
+function selectProduit(prod) {
+  selectedProduit = prod;
+  document.getElementById('searchProduit').value = prod.nom;
   document.getElementById('quantite').value = 1;
   hideDropdown();
   syncAddBtn();
+  updateStockDisponibleDisplay();
   updatePreview();
+}
+
+// Le stock disponible affiché/validé dépend du mode choisi : gros (cartons) ou détail (unités)
+// sont deux compteurs séparés à la boutique principale.
+function stockDisponiblePourMode(prod) {
+  const mode = document.getElementById('modeVente')?.value === 'GROS' ? 'GROS' : 'DETAIL';
+  return mode === 'GROS' ? prod.stock_gros : prod.stock;
+}
+
+function updateStockDisponibleDisplay() {
+  if (!selectedProduit) return;
+  const dispo = stockDisponiblePourMode(selectedProduit);
+  const mode = document.getElementById('modeVente')?.value === 'GROS' ? 'GROS' : 'DETAIL';
+  document.getElementById('stockDisponible').textContent =
+    `Stock ${mode === 'GROS' ? 'gros' : 'détail'} disponible : ${dispo}`;
+  document.getElementById('quantite').max = dispo;
 }
 
 function syncAddBtn() {
   const btn = document.getElementById('btnAjouter');
-  if (btn) btn.disabled = !selectedMed;
+  if (btn) btn.disabled = !selectedProduit;
 }
 
 function updatePreview() {
-  if (!selectedMed) return;
+  if (!selectedProduit) return;
   const qty = parseInt(document.getElementById('quantite')?.value, 10) || 0;
 }
 
 // ── Panier ──────────────────────────────────────────────────────
 
 function addToCart() {
-  if (!selectedMed) return;
+  if (!selectedProduit) return;
   const qty = parseInt(document.getElementById('quantite').value, 10) || 1;
+  const mode_vente = document.getElementById('modeVente')?.value === 'GROS' ? 'GROS' : 'DETAIL';
+  const stockDispo = stockDisponiblePourMode(selectedProduit);
 
   if (qty < 1) { toast('Quantité invalide.', 'warning'); return; }
-  if (qty > selectedMed.stock) {
-    toast(`Stock insuffisant. Max : ${selectedMed.stock}`, 'warning');
+  if (qty > stockDispo) {
+    toast(`Stock ${mode_vente === 'GROS' ? 'gros' : 'détail'} insuffisant. Max : ${stockDispo}`, 'warning');
     return;
   }
 
-  const existing = cart.find(i => i.id === selectedMed.id);
+  const existing = cart.find(i => i.id === selectedProduit.id && i.mode_vente === mode_vente);
   if (existing) {
     const newQty = existing.quantite + qty;
-    if (newQty > selectedMed.stock) {
-      toast(`Stock insuffisant. Max : ${selectedMed.stock}`, 'warning');
+    if (newQty > stockDispo) {
+      toast(`Stock ${mode_vente === 'GROS' ? 'gros' : 'détail'} insuffisant. Max : ${stockDispo}`, 'warning');
       return;
     }
     existing.quantite = newQty;
   } else {
-    cart.push({ id: selectedMed.id, nom: selectedMed.nom, prix: selectedMed.prix, quantite: qty });
+    const prix = mode_vente === 'GROS' ? selectedProduit.prix_vente_gros : selectedProduit.prix_vente_detail;
+    cart.push({ id: selectedProduit.id, nom: selectedProduit.nom, prix, mode_vente, quantite: qty });
   }
 
   // Réinitialiser la sélection
-  selectedMed = null;
-  document.getElementById('searchMedicament').value = '';
+  selectedProduit = null;
+  document.getElementById('searchProduit').value = '';
   document.getElementById('stockDisponible').textContent = '';
   document.getElementById('quantite').value = 1;
   syncAddBtn();
@@ -173,13 +198,15 @@ function addToCart() {
   renderCart();
 }
 
-function removeFromCart(id) {
-  cart = cart.filter(i => i.id !== id);
+function removeFromCart(id, mode_vente) {
+  cart = cart.filter(i => !(i.id === id && i.mode_vente === mode_vente));
   renderCart();
 }
 
 function clearCart() {
   cart = [];
+  const rabaisEl = document.getElementById('rabaisTotal');
+  if (rabaisEl) rabaisEl.value = '';
   renderCart();
 }
 
@@ -189,6 +216,7 @@ function renderCart() {
   const countEl   = document.getElementById('cartCount');
   const btnVider  = document.getElementById('btnVider');
   const btnValider= document.getElementById('btnValider');
+  const btnVoirRecu = document.getElementById('btnVoirRecu');
 
   if (!cart.length) {
     container.innerHTML = '<div class="cart-empty">Le panier est vide</div>';
@@ -196,30 +224,36 @@ function renderCart() {
     countEl.textContent = '0 article';
     btnVider.disabled   = true;
     btnValider.disabled = true;
+    if (btnVoirRecu) btnVoirRecu.style.display = lastTransactionId ? '' : 'none';
     return;
   }
 
-  const total = cart.reduce((s, i) => s + i.prix * i.quantite, 0);
+  // Une nouvelle vente commence : le reçu affiché ne correspondrait plus au panier en cours.
+  if (btnVoirRecu) btnVoirRecu.style.display = 'none';
+
+  const totalBrut = cart.reduce((s, i) => s + i.prix * i.quantite, 0);
+  const rabais    = Math.max(0, parseFloat(document.getElementById('rabaisTotal')?.value) || 0);
+  const total     = Math.max(0, totalBrut - rabais);
 
   container.innerHTML = cart.map(item => `
     <div class="cart-item">
       <div style="flex:1">
-        <div class="cart-item__name">${escapeHtml(item.nom)}</div>
+        <div class="cart-item__name">${escapeHtml(item.nom)} <span class="badge badge-neutral" style="font-size:.65rem">${item.mode_vente === 'GROS' ? 'Gros' : 'Détail'}</span></div>
         <div class="cart-item__detail">${item.quantite} x ${formatPrice(item.prix)}</div>
       </div>
       <div class="cart-item__price">${formatPrice(item.prix * item.quantite)}</div>
-      <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${item.id})"
+      <button type="button" class="btn btn-sm btn-danger" onclick="removeItem(${item.id},'${item.mode_vente}')"
               style="padding:.2rem .5rem;font-size:.75rem">X</button>
     </div>
   `).join('');
 
-  totalEl.textContent = formatPrice(total);
+  totalEl.textContent = formatPrice(total) + (rabais > 0 ? ` (rabais ${formatPrice(rabais)})` : '');
   countEl.textContent = `${cart.length} article${cart.length > 1 ? 's' : ''}`;
   btnVider.disabled   = false;
   btnValider.disabled = false;
 }
 
-window.removeItem = (id) => removeFromCart(id);
+window.removeItem = (id, mode_vente) => removeFromCart(id, mode_vente);
 
 async function validerVente() {
   if (!cart.length) return;
@@ -229,12 +263,22 @@ async function validerVente() {
   btn.textContent = '...';
 
   try {
-    const items = cart.map(i => ({ medicament_id: i.id, quantite: i.quantite }));
-    const { message, total } = await api.post('/ventes/batch', { items });
+    const rabais_total = Math.max(0, parseFloat(document.getElementById('rabaisTotal')?.value) || 0);
+    const items = cart.map(i => ({ produit_id: i.id, quantite: i.quantite, mode_vente: i.mode_vente }));
+    const body  = rabais_total > 0 ? { items, rabais_total } : { items };
+    const venteResult = await api.post('/ventes/batch', body);
+    const { message, total, transaction_id } = venteResult;
     toast(`${message} — Total : ${formatPrice(total)}`, 'success');
+
+    // Le reçu ne s'ouvre plus automatiquement : le bouton "Voir le reçu" permet
+    // de le consulter puis de l'imprimer manuellement si besoin.
+    lastTransactionId = transaction_id;
+
     cart = [];
+    const rabaisEl = document.getElementById('rabaisTotal');
+    if (rabaisEl) rabaisEl.value = '';
     renderCart();
-    loadMedicaments(); // Rafraîchir les stocks
+    loadProduits(); // Rafraîchir les stocks
     if (isAdmin && historyOpen) loadVentes();
   } catch (err) {
     toast(err.message, 'error');
@@ -243,6 +287,12 @@ async function validerVente() {
     btn.textContent = 'Valider';
   }
 }
+
+// ── Reçu / ticket de caisse (page dédiée frontend/pages/recu.html) ──
+
+window.viewTransaction = (id) => {
+  window.open(`recu.html?id=${id}`, '_blank');
+};
 
 // ── Historique ─────────────────────────────────────────────────
 
@@ -267,7 +317,7 @@ async function loadVentes() {
   });
 
   try {
-    const { rows, total } = await api.get(`/ventes?${params}`);
+    const { rows, total } = await api.get(`/ventes/transactions?${params}`);
     renderTable(rows);
     renderPagination('pagination', { page: state.page, total, limit: state.limit }, (p) => {
       state.page = p;
@@ -283,18 +333,16 @@ function renderTable(rows) {
   if (!tbody) return;
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6"><div class="table-empty">Aucune vente trouvée</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="4"><div class="table-empty">Aucune vente trouvée</div></td></tr>`;
     return;
   }
 
-  tbody.innerHTML = rows.map(v => `
-    <tr>
-      <td>${escapeHtml(v.medicament_nom)}</td>
-      <td>${v.quantite}</td>
-      <td>${formatPrice(v.prix_unitaire)}</td>
-      <td><strong>${formatPrice(v.prix_total)}</strong></td>
-      <td>${escapeHtml(v.vendeur)}</td>
-      <td>${formatDateTime(v.date_vente)}</td>
+  tbody.innerHTML = rows.map(t => `
+    <tr style="cursor:pointer" onclick="viewTransaction(${t.id})">
+      <td><strong>${escapeHtml(t.numero_ticket || '—')}</strong></td>
+      <td>${escapeHtml(t.vendeur)}</td>
+      <td><strong>${formatPrice(t.total)}</strong></td>
+      <td>${formatDateTime(t.created_at)}</td>
     </tr>
   `).join('');
 }

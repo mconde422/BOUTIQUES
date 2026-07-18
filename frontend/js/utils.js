@@ -2,6 +2,9 @@
  * utils.js — Utilitaires partagés entre toutes les pages
  */
 
+import api from './api.js';
+import './pwa.js'; // enregistrement du service worker (import pour effet de bord)
+
 // ── Protection XSS ────────────────────────────────────────────
 export function escapeHtml(str) {
   if (str == null) return '';
@@ -37,12 +40,11 @@ export function toast(message, type = 'success', duration = 3500) {
   setTimeout(() => el.remove(), duration);
 }
 
-// ── Guard d'authentification ──────────────────────────────────
-export function requireAuth(requiredRole = null) {
-  const token = localStorage.getItem('token');
-  const user  = JSON.parse(localStorage.getItem('user') || 'null');
+// ── Guard d'authentification (session serveur, plus de token local) ───
+export async function requireAuth(requiredRole = null) {
+  const user = await api.get('/auth/me').catch(() => null);
 
-  if (!token || !user) {
+  if (!user) {
     window.location.href = '/pages/login.html';
     return null;
   }
@@ -81,11 +83,41 @@ export function initSidebar(user) {
   });
 
   // Déconnexion
-  document.getElementById('logoutBtn')?.addEventListener('click', () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+  document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+    await api.post('/auth/logout').catch(() => {});
     window.location.href = '/pages/login.html';
   });
+}
+
+// ── Branding dynamique (nom et couleurs de la boutique) ───────
+let _shopName = 'Ma Boutique';
+
+export function getShopName() {
+  return _shopName;
+}
+
+export async function applyBranding() {
+  try {
+    const res = await fetch('/api/config');
+    if (!res.ok) return;
+    const config = await res.json();
+
+    if (config.nom) {
+      _shopName = config.nom;
+      document.title = document.title.replace(/Ma Boutique/i, config.nom);
+      document.querySelectorAll('[data-brand-name]').forEach(el => {
+        el.textContent = config.nom;
+      });
+    }
+    if (config.couleurPrincipale) {
+      document.documentElement.style.setProperty('--color-primary', config.couleurPrincipale);
+    }
+    if (config.couleurSecondaire) {
+      document.documentElement.style.setProperty('--color-primary-dark', config.couleurSecondaire);
+    }
+  } catch (_) {
+    // Branding non critique : on continue avec les valeurs par défaut si l'API est indisponible
+  }
 }
 
 // ── Dark mode ────────────────────────────────────────────────

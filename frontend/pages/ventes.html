@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ventes — PharmaCie Pro</title>
+  <title>Ventes — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
   <style>
     #medDropdown {
       display: none;
@@ -56,20 +60,30 @@
 
 <aside class="sidebar">
   <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-icon">🛍️</div>
     <div class="sidebar__brand-text">
-      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
       <span class="sidebar__brand-sub">Gestion locale</span>
     </div>
   </div>
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
     <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
     <a class="sidebar__link active" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
     <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
     <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
     <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
     <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
     <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
@@ -104,17 +118,26 @@
         <div class="card-header"><span class="card-title">Nouvelle vente</span></div>
         <div class="card-body">
           <div class="form-group">
-            <label class="form-label">Médicament</label>
+            <label class="form-label">Produit</label>
             <div style="position:relative">
-              <input class="form-control" type="search" id="searchMedicament"
+              <input class="form-control" type="search" id="searchProduit"
                      placeholder="Tapez pour rechercher..." autocomplete="off">
               <div id="medDropdown"></div>
             </div>
             <div id="stockDisponible" style="font-size:.8rem;color:var(--text-muted);margin-top:.25rem"></div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="quantite">Quantité</label>
-            <input class="form-control" type="number" id="quantite" min="1" value="1">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div class="form-group">
+              <label class="form-label" for="quantite">Quantité</label>
+              <input class="form-control" type="number" id="quantite" min="1" value="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="modeVente">Mode</label>
+              <select class="form-control form-select" id="modeVente">
+                <option value="DETAIL" selected>Détail</option>
+                <option value="GROS">Gros</option>
+              </select>
+            </div>
           </div>
           <button class="btn btn-primary btn-block" type="button" id="btnAjouter" disabled>Ajouter au panier</button>
         </div>
@@ -130,6 +153,10 @@
           <div id="cartItems">
             <div class="cart-empty">Le panier est vide</div>
           </div>
+          <div class="form-group" style="margin-top:.75rem">
+            <label class="form-label" for="rabaisTotal">Rabais global (GNF)</label>
+            <input class="form-control" type="number" id="rabaisTotal" min="0" step="1" placeholder="0">
+          </div>
           <div class="cart-total">
             <div class="cart-total__label">Total à encaisser</div>
             <div class="cart-total__value" id="cartTotal">0 GNF</div>
@@ -138,6 +165,7 @@
             <button class="btn btn-outline" type="button" id="btnVider" disabled>Vider</button>
             <button class="btn btn-success" type="button" id="btnValider" disabled>Valider</button>
           </div>
+          <button class="btn btn-outline btn-block" type="button" id="btnVoirRecu" style="margin-top:.5rem;display:none">🖨️ Voir le reçu</button>
         </div>
       </div>
     </div>
@@ -153,7 +181,7 @@
       <div id="historyContent" style="display:none;margin-top:.5rem">
         <div class="toolbar" style="margin-bottom:1rem">
           <div class="toolbar__search search-wrap">
-            <input type="search" class="search-input" id="searchInput" placeholder="Médicament, vendeur...">
+            <input type="search" class="search-input" id="searchInput" placeholder="Produit, vendeur...">
           </div>
           <div class="toolbar__filters">
             <input type="date" class="form-control" id="filterDateDebut" title="Date début">
@@ -165,11 +193,9 @@
             <table class="table" id="ventesTable">
               <thead>
                 <tr>
-                  <th>Médicament</th>
-                  <th>Quantité</th>
-                  <th>Prix unitaire</th>
-                  <th>Total</th>
+                  <th>Ticket</th>
                   <th>Vendeur</th>
+                  <th>Total</th>
                   <th>Date</th>
                 </tr>
               </thead>

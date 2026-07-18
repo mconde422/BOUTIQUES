@@ -20,6 +20,13 @@ exports.restore = async (req, res, next) => {
 
   const filePath = req.file.path;
 
+  // Confirmation explicite côté serveur : l'opération écrase la base actuelle.
+  // S'ajoute aux confirmations déjà demandées côté frontend, ne les remplace pas.
+  if (req.body.confirm !== 'RESTORE') {
+    fs.unlink(filePath, () => {});
+    return res.status(400).json({ error: 'Confirmation invalide. Le champ "confirm" doit valoir exactement RESTORE.' });
+  }
+
   try {
     await backupService.restoreFromFile(filePath);
     res.json({ message: 'Base de données restaurée avec succès.' });

@@ -1,7 +1,9 @@
-# 💊 PharmaCie Pro — Logiciel de Gestion de Pharmacie
+# 🛍️ Ma Boutique — Logiciel de Gestion de Boutique
 
-> Système de gestion de pharmacie **100% local** (offline), professionnel et sécurisé.
+> Système de gestion de boutique **100% local** (offline), professionnel et sécurisé.
 > Développé avec Node.js, Express, MySQL et du JavaScript pur — **aucune connexion internet requise**.
+
+> 📖 **Déploiement chez un client ?** Le dossier [`docs/`](docs/README.md) contient une procédure détaillée, étape par étape : prérequis, installation, configuration, sauvegarde, mise à jour et dépannage.
 
 ---
 
@@ -22,7 +24,7 @@
 
 ## ✅ Prérequis
 
-Avant d'installer PharmaCie Pro, assurez-vous que les logiciels suivants sont installés sur votre machine.
+Avant d'installer Ma Boutique, assurez-vous que les logiciels suivants sont installés sur votre machine.
 
 ### 1. Node.js (version 18 ou supérieure)
 
@@ -114,12 +116,12 @@ Suivez ces étapes **dans l'ordre**.
 **Option A — Avec Git :**
 ```bash
 git clone <url-du-projet>
-cd pharmacie
+cd boutique
 ```
 
 **Option B — Sans Git :**
-- Décompresser l'archive `pharmacie.zip`
-- Ouvrir un terminal dans le dossier `pharmacie`
+- Décompresser l'archive `boutique.zip`
+- Ouvrir un terminal dans le dossier `boutique`
 
 ---
 
@@ -135,7 +137,7 @@ mysql -u root -p
 Une fois connecté, exécuter le script de création :
 
 ```bash
-# Depuis le terminal, toujours dans le dossier pharmacie :
+# Depuis le terminal, toujours dans le dossier boutique :
 mysql -u root -p < database/schema.sql
 ```
 
@@ -144,12 +146,11 @@ mysql -u root -p < database/schema.sql
 > "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < database/schema.sql
 > ```
 
-Ce script crée :
-- La base de données `pharmacie`
-- La table `users` (utilisateurs)
-- La table `medicaments` (médicaments avec soft delete)
-- La table `ventes` (historique des ventes)
-- Tous les **index** pour des performances optimales
+Ce script crée (en une seule exécution, rejouable sans risque) :
+- La base de données `boutique`
+- Les tables `users`, `produits`, `ventes`, `fournisseurs`, `commandes`, `commandes_details`,
+  `connexions`, `emprunts`, `retours`, `categories_depenses`, `depenses`, `boutique_config`
+- Tous les **index** et **clés étrangères** pour des performances et une intégrité optimales
 
 ---
 
@@ -189,10 +190,10 @@ DB_HOST=localhost                  # Adresse du serveur MySQL (localhost = ce PC
 DB_PORT=3306                       # Port MySQL (3306 par défaut)
 DB_USER=root                       # Nom d'utilisateur MySQL
 DB_PASSWORD=                       # ← IMPORTANT : mettre votre mot de passe MySQL ici
-DB_NAME=pharmacie                  # Nom de la base de données (ne pas changer)
+DB_NAME=boutique                   # Nom de la base de données (ne pas changer)
 
 # ── Sécurité JWT ─────────────────────────────────────────────
-JWT_SECRET=pharmacie_jwt_secret_change_moi_en_production_2024
+JWT_SECRET=boutique_jwt_secret_change_moi_en_production_2024
 # ↑ Changer cette valeur en production (clé secrète pour les tokens de session)
 JWT_EXPIRES_IN=8h                  # Durée de session (8 heures)
 
@@ -221,14 +222,14 @@ node ../database/seed.js
 
 Ce script :
 - Crée le compte **admin** avec le mot de passe `admin123` (haché avec bcrypt)
-- Insère **10 médicaments de démonstration** avec des données réalistes
+- Insère **10 Produits de démonstration** avec des données réalistes
 - Est idempotent : peut être relancé sans créer de doublons
 
 Résultat attendu :
 ```
 Connexion MySQL établie.
 Compte admin créé : username=admin / password=admin123
-Données de démonstration insérées (médicaments).
+Données de démonstration insérées (Produits).
 Terminé.
 ```
 
@@ -245,7 +246,7 @@ Terminé.
 | `DB_PORT`          | `3306`                   | Port MySQL                                    |
 | `DB_USER`          | `root`                   | Utilisateur MySQL                              |
 | `DB_PASSWORD`      | *(vide)*                 | **Mot de passe MySQL — à définir !**          |
-| `DB_NAME`          | `pharmacie`              | Nom de la base                                |
+| `DB_NAME`          | `boutique`               | Nom de la base                                |
 | `JWT_SECRET`       | *(valeur par défaut)*    | Clé secrète JWT — **changer en production**   |
 | `JWT_EXPIRES_IN`   | `8h`                     | Durée de validité du token de session         |
 | `MYSQL_DUMP_PATH`  | `mysqldump`              | Chemin vers l'outil de sauvegarde             |
@@ -297,7 +298,7 @@ npm start
 MySQL connecté avec succès.
 
 ╔══════════════════════════════════════╗
-║   Pharmacie - Serveur démarré        ║
+║   Boutique - Serveur démarré        ║
 ║   http://localhost:3000              ║
 ╚══════════════════════════════════════╝
 ```
@@ -333,13 +334,13 @@ Vous serez redirigé automatiquement vers la page de connexion.
 
 ### Pour tous les utilisateurs
 - **Connexion sécurisée** — JWT avec expiration de session
-- **Catalogue médicaments** — Consultation avec recherche et filtres
+- **Catalogue Produits** — Consultation avec recherche et filtres
 - **Nouvelle vente** — Enregistrement rapide avec calcul automatique du total
 - **Mode sombre / clair** — Toggle persisté dans le navigateur
 
 ### Pour les ADMIN uniquement
-- **Gestion médicaments** — Ajout, modification, suppression (soft delete)
-- **Historique ventes** — Filtres par date, médicament, vendeur
+- **Gestion Produits** — Ajout, modification, suppression (soft delete)
+- **Historique ventes** — Filtres par date, Produits, vendeur
 - **Gestion utilisateurs** — Créer/modifier/supprimer des comptes ADMIN et EMPLOYÉ
 - **Statistiques avancées** — KPIs, top produits, évolution CA, alertes
 - **Sauvegarde** — Export `.sql` avec nom horodaté
@@ -349,15 +350,15 @@ Vous serez redirigé automatiquement vers la page de connexion.
 - ✅ Stock décrémenté automatiquement à chaque vente
 - ✅ Blocage de vente si stock insuffisant (avec message d'erreur précis)
 - ✅ Alertes visuelles pour les produits en rupture de stock
-- ✅ Alertes pour les médicaments qui expirent dans les 30 jours
-- ✅ Soft delete (les médicaments supprimés restent dans l'historique des ventes)
+- ✅ Alertes pour les Produits qui expirent dans les 30 jours
+- ✅ Soft delete (les Produits supprimés restent dans l'historique des ventes)
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-pharmacie/
+boutique/
 │
 ├── database/                   ← Scripts SQL
 │   ├── schema.sql              ← Création des tables et index
@@ -370,7 +371,7 @@ pharmacie/
 │   │
 │   ├── controllers/            ← Logique métier
 │   │   ├── authController.js   ← Connexion, token JWT
-│   │   ├── medicamentsController.js
+│   │   ├── produitsController.js
 │   │   ├── ventesController.js ← Transaction atomique anti-overselling
 │   │   ├── usersController.js
 │   │   ├── statsController.js  ← Agrégations SQL
@@ -378,7 +379,7 @@ pharmacie/
 │   │
 │   ├── routes/                 ← Définition des endpoints API
 │   │   ├── auth.js             ← POST /api/auth/login
-│   │   ├── medicaments.js      ← GET/POST/PUT/DELETE /api/medicaments
+│   │   ├── produits.js       ← GET/POST/PUT/DELETE /api/produits
 │   │   ├── ventes.js           ← GET/POST /api/ventes
 │   │   ├── users.js            ← CRUD /api/users
 │   │   ├── stats.js            ← GET /api/stats/dashboard
@@ -387,7 +388,7 @@ pharmacie/
 │   ├── models/                 ← Requêtes SQL (prepared statements)
 │   │   ├── db.js               ← Pool de connexions MySQL
 │   │   ├── userModel.js
-│   │   ├── medicamentModel.js
+│   │   ├── produitModel.js
 │   │   └── venteModel.js
 │   │
 │   ├── middlewares/            ← Sécurité
@@ -408,7 +409,7 @@ pharmacie/
     │   ├── utils.js            ← escapeHtml, toast, pagination, formatage...
     │   ├── auth.js             ← Page de connexion
     │   ├── dashboard.js        ← Tableau de bord
-    │   ├── medicaments.js      ← CRUD médicaments
+    │   ├── produits.js       ← CRUD Produits
     │   ├── ventes.js           ← Enregistrement des ventes
     │   ├── users.js            ← Gestion utilisateurs
     │   └── stats.js            ← Statistiques + backup
@@ -416,7 +417,7 @@ pharmacie/
     └── pages/                  ← Pages HTML
         ├── login.html
         ├── dashboard.html
-        ├── medicaments.html
+        ├── produits.html
         ├── ventes.html
         ├── users.html
         └── stats.html
@@ -428,11 +429,11 @@ pharmacie/
 
 | Action                        | ADMIN | EMPLOYÉ |
 |-------------------------------|-------|---------|
-| Consulter les médicaments     | ✅    | ✅      |
+| Consulter les Produits     | ✅    | ✅      |
 | Enregistrer une vente         | ✅    | ✅      |
-| Ajouter un médicament         | ✅    | ❌      |
-| Modifier un médicament        | ✅    | ❌      |
-| Supprimer un médicament       | ✅    | ❌      |
+| Ajouter un Produits         | ✅    | ❌      |
+| Modifier un Produits        | ✅    | ❌      |
+| Supprimer un Produits       | ✅    | ❌      |
 | Voir l'historique des ventes  | ✅    | ❌      |
 | Gérer les utilisateurs        | ✅    | ❌      |
 | Voir les statistiques         | ✅    | ❌      |
@@ -447,7 +448,7 @@ pharmacie/
 1. Se connecter en tant qu'**ADMIN**
 2. Aller sur **Statistiques** (menu gauche)
 3. Cliquer sur **"💾 Sauvegarder"** dans la barre du haut
-4. Un fichier `pharmacie_backup_AAAAMMJJ.sql` est téléchargé automatiquement
+4. Un fichier `boutique_backup_AAAAMMJJ.sql` est téléchargé automatiquement
 
 > Stocker ce fichier sur une clé USB ou un disque externe pour éviter toute perte de données.
 
@@ -467,10 +468,10 @@ pharmacie/
 
 ```bash
 # Générer un backup manuellement
-mysqldump -u root -p pharmacie > backup_$(date +%Y%m%d).sql
+mysqldump -u root -p boutique > backup_$(date +%Y%m%d).sql
 
 # Restaurer manuellement
-mysql -u root -p pharmacie < backup_20240315.sql
+mysql -u root -p boutique < backup_20240315.sql
 ```
 
 ---
@@ -488,7 +489,7 @@ mysql -u root -p pharmacie < backup_20240315.sql
 ```bash
 # Tester la connexion MySQL manuellement
 mysql -u root -p -e "SHOW DATABASES;"
-# Doit afficher 'pharmacie' dans la liste
+# Doit afficher 'boutique' dans la liste (nom interne de la base, voir docs/03-configuration.md)
 ```
 
 ---
@@ -547,7 +548,7 @@ node ../database/seed.js
 
 ```bash
 # ATTENTION : supprime toutes les données !
-mysql -u root -p -e "DROP DATABASE IF EXISTS pharmacie;"
+mysql -u root -p -e "DROP DATABASE IF EXISTS boutique;"
 mysql -u root -p < database/schema.sql
 node database/seed.js
 ```
@@ -580,4 +581,4 @@ node database/seed.js
 
 ---
 
-*PharmaCie Pro — Conçu pour fonctionner 100% hors ligne sur votre réseau local.*
+*Ma Boutique — Conçu pour fonctionner 100% hors ligne sur votre réseau local.*

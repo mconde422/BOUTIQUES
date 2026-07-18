@@ -3,17 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tableau de bord — PharmaCie Pro</title>
+  <title>Tableau de bord — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
 </head>
 <body>
 
 <!-- ── Sidebar ──────────────────────────────────────────────── -->
 <aside class="sidebar">
   <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-icon">🛍️</div>
     <div class="sidebar__brand-text">
-      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
       <span class="sidebar__brand-sub">Gestion locale</span>
     </div>
   </div>
@@ -21,11 +25,21 @@
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
     <a class="sidebar__link active" href="dashboard.html">Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
     <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
     <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
     <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
     <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
     <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
     <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
@@ -87,6 +101,11 @@
           <div class="stat-card__label">CA ce mois</div>
           <div class="stat-card__value" id="kpiCAMois">—</div>
         </div>
+        <div class="card card-body stat-card stat-card--success">
+          <div class="stat-card__icon">📈</div>
+          <div class="stat-card__label">Bénéfice ce mois</div>
+          <div class="stat-card__value" id="kpiBeneficeMois">—</div>
+        </div>
         <div class="card card-body stat-card stat-card--warning">
           <div class="stat-card__icon">⚠️</div>
           <div class="stat-card__label">Alertes stock</div>
@@ -116,7 +135,7 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">⚠️ Ruptures & stocks bas</span>
-            <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+            <a href="produits.html" class="btn btn-sm btn-outline">Voir tout</a>
           </div>
           <div class="card-body" id="alerteStockList">
             <div class="table-empty">Chargement...</div>
@@ -125,9 +144,31 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">📅 Expirations proches</span>
-            <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+            <a href="produits.html" class="btn btn-sm btn-outline">Voir tout</a>
           </div>
           <div class="card-body" id="alerteExpirList">
+            <div class="table-empty">Chargement...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alertes magasins -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📦 Stock bas — magasins satellites</span>
+            <a href="magasins.html" class="btn btn-sm btn-outline">Voir tout</a>
+          </div>
+          <div class="card-body" id="alerteStockMagasinsList">
+            <div class="table-empty">Chargement...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💰 Magasins en déficit de valeur</span>
+            <a href="magasins.html" class="btn btn-sm btn-outline">Voir tout</a>
+          </div>
+          <div class="card-body" id="alerteCreancesList">
             <div class="table-empty">Chargement...</div>
           </div>
         </div>
@@ -139,21 +180,21 @@
       <div class="page-header">
         <div>
           <div class="page-header__title">Bonjour</div>
-          <div class="page-header__sub">Catalogue des médicaments disponibles</div>
+          <div class="page-header__sub">Catalogue des produits disponibles</div>
         </div>
         <a href="ventes.html" class="btn btn-primary btn-lg">Nouvelle vente</a>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <span class="card-title">Médicaments disponibles</span>
-          <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+          <span class="card-title">Produits disponibles</span>
+          <a href="produits.html" class="btn btn-sm btn-outline">Voir tout</a>
         </div>
         <div class="card-body">
           <div class="toolbar" style="margin-bottom:.75rem">
             <div class="toolbar__search search-wrap" style="width:100%">
               <input type="search" class="search-input" id="empSearchInput"
-                     placeholder="Rechercher un médicament par nom...">
+                     placeholder="Rechercher un produit par nom...">
             </div>
           </div>
         </div>

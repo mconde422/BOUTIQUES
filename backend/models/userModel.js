@@ -51,8 +51,28 @@ exports.update = async (id, { username, role, password }) => {
 };
 
 exports.remove = async (id) => {
-  const [result] = await db.execute('DELETE FROM users WHERE id = ?', [id]);
-  return result.affectedRows;
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    // Purge explicite de l'historique de connexion (donnée d'audit, pas financière) :
+    // les suppressions en cascade se gèrent ici en code, jamais via ON DELETE CASCADE en SQL.
+    await conn.execute('DELETE FROM connexions WHERE user_id = ?', [id]);
+    const [result] = await conn.execute('DELETE FROM users WHERE id = ?', [id]);
+    await conn.commit();
+    return result.affectedRows;
+  } catch (err) {
+    await conn.rollback();
+    if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.code === 'ER_ROW_IS_REFERENCED') {
+      const domainErr = new Error(
+        'Impossible de supprimer cet utilisateur : des ventes, achats, dépenses ou emprunts lui sont encore rattachés.'
+      );
+      domainErr.code = 'CONFLICT';
+      throw domainErr;
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
 };
 
 exports.countAdmins = async () => {

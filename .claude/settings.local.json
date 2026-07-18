@@ -1,7 +1,43 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm --version)"
+      "Bash(npm --version)",
+      "Bash(mysql --version)",
+      "Bash(mysql -u root -pConde@224 -e \"SHOW DATABASES LIKE 'pharmacie';\")",
+      "PowerShell(Start-Service -Name MySQL80)",
+      "PowerShell(Get-Service -Name MySQL80)",
+      "Bash(timeout 6 node server.js)",
+      "Bash(echo \"EXIT_CODE=$?\")",
+      "Bash(cd \"c:\\\\Users\\\\CONDE\\\\Documents\\\\github\\\\BOUTIQUES\\\\backend\" && echo \"---root---\" && ls -a . && echo \"---validators dir?---\" && ls validators 2>&1 && echo \"---utils dir?---\" && ls utils 2>&1 && echo \"---find validators/schemas---\" && find . -iname \"*schema*\" -not -path \"*/node_modules/*\" && echo \"---find env example---\" && find .. -iname \".env*\" -not -path \"*/node_modules/*\")",
+      "Read(//c/Users/CONDE/Documents/github/**)",
+      "Bash(grep -E \"^\\\\.env$|backend/\\\\.env$\")",
+      "Bash(cd \"c:\\\\Users\\\\CONDE\\\\Documents\\\\github\\\\BOUTIQUES\\\\frontend\" && ls js/ && echo \"--- shell.js exists? ---\" && ls js/shell.js 2>&1 && echo \"--- ui.js exists? ---\" && ls js/ui.js 2>&1 && echo \"--- manifest.json static? ---\" && ls manifest.json 2>&1 && ls ../frontend/manifest.json 2>&1)",
+      "Read(//c/Users/CONDE/Documents/github/frontend/**)",
+      "Bash(npm install *)",
+      "PowerShell(node --version)",
+      "PowerShell(Get-NetTCPConnection -LocalPort 3005 -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-Process -Id 22004 -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-Process -Id 13400 -ErrorAction SilentlyContinue)",
+      "Bash(rm -f /tmp/cookies.txt)",
+      "Bash(curl -s -c /tmp/cookies.txt -X POST http://localhost:3005/api/auth/login -H \"Content-Type: application/json\" -d '{\"username\":\"admin\",\"password\":\"admin224\"}')",
+      "PowerShell($env:MYSQL_PWD = 'Conde@224'; mysql -u root -e \"USE boutique; DELETE FROM magasins WHERE id = 2;\" 2>&1)",
+      "PowerShell(node \"C:\\\\Users\\\\CONDE\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\c--Users-CONDE-Documents-github-BOUTIQUES\\\\d5f8cc88-920b-44dc-af52-714772c0b731\\\\scratchpad\\\\test_situation.js\")",
+      "PowerShell(Get-Process -Name node -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-NetTCPConnection -State Listen -LocalPort 3005 -ErrorAction SilentlyContinue)",
+      "Bash(rm -f \"c:/Users/CONDE/Documents/github/BOUTIQUES/sessions\"/*.json* 2>/dev/null; echo done)",
+      "Bash(node --check \"c:/Users/CONDE/Documents/github/BOUTIQUES/frontend/js/magasins.js\")",
+      "Bash(node --input-type=module --check)",
+      "Bash(node -e \"require\\('fs'\\).readFileSync\\('magasins.html','utf8'\\)\")",
+      "Bash(node database/seed.js)",
+      "Bash(node test-conditionnement.js)",
+      "Bash(node test-recu-btn.js)",
+      "Bash(node test-dashboard-reset.js)",
+      "PowerShell($env:MYSQL_PWD = \"Conde@224\"; mysql -u root boutique -e \"SELECT v.id, v.produit_id, v.quantite, v.mode_vente, v.prix_unitaire, v.prix_total, t.created_at FROM ventes v JOIN transactions t ON v.transaction_id=t.id; SELECT id,produit_id,quantite,mode_vente,prix_unitaire,prix_total,statut FROM emprunt_lignes el JOIN emprunts e ON el.emprunt_id=e.id;\")",
+      "PowerShell($env:MYSQL_PWD = \"Conde@224\"; mysql -u root boutique -e \"SELECT id,statut,date_remboursement FROM emprunts; SELECT el.produit_id, el.quantite, el.mode_vente, el.prix_total, p.prix_achat, p.unites_par_gros FROM emprunt_lignes el JOIN produits p ON el.produit_id=p.id;\")",
+      "PowerShell($env:MYSQL_PWD = \"Conde@224\"; mysql -u root boutique -e \"SELECT id,nom FROM produits; SELECT id,nom,est_principale FROM magasins;\")"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\CONDE\\Documents\\github\\BOUTIQUES\\sessions"
     ]
   }
 }

@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Connexion — Pharmacie</title>
+  <title>Connexion — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
   <style>
     body { display: flex; align-items: center; justify-content: center; }
     .login-features { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: 1.5rem; }
@@ -20,9 +24,9 @@
     <div class="login-card">
       <!-- Logo -->
       <div class="login-card__logo">
-        <div class="login-card__logo-icon">💊</div>
-        <div class="login-card__title">PharmaCie Pro</div>
-        <div class="login-card__sub">Système de gestion de pharmacie</div>
+        <div class="login-card__logo-icon">🛍️</div>
+        <div class="login-card__title" data-brand-name>Ma Boutique</div>
+        <div class="login-card__sub">Système de gestion de boutique</div>
       </div>
 
       <!-- Formulaire -->
@@ -61,7 +65,7 @@
 
       <div class="login-features">
         <div class="login-feature">🔒 Connexion sécurisée</div>
-        <div class="login-feature">💊 Gestion des stocks</div>
+        <div class="login-feature">🛍️ Gestion des stocks</div>
         <div class="login-feature">📊 Statistiques</div>
         <div class="login-feature">💾 Sauvegarde locale</div>
       </div>

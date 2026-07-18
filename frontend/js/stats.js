@@ -5,10 +5,11 @@
 import api from './api.js';
 import {
   requireAuth, initSidebar, initDarkMode, toast, escapeHtml,
-  formatPrice, formatDate,
+  formatPrice, formatDate, applyBranding,
 } from './utils.js';
 
-const user = requireAuth('ADMIN');
+applyBranding();
+const user = await requireAuth('ADMIN');
 if (user) {
   initSidebar(user);
   initDarkMode();
@@ -17,6 +18,7 @@ if (user) {
 
 function init() {
   loadStats();
+  loadBranding();
 
   // Backup
   document.getElementById('btnBackup')?.addEventListener('click', handleBackup);
@@ -27,6 +29,37 @@ function init() {
   });
 
   document.getElementById('sqlFileInput')?.addEventListener('change', handleRestore);
+
+  document.getElementById('brandingForm')?.addEventListener('submit', handleBrandingSubmit);
+}
+
+// ── Personnalisation de la boutique ───────────────────────────
+async function loadBranding() {
+  try {
+    const config = await api.get('/config');
+    document.getElementById('brandingNom').value = config.nom;
+    document.getElementById('brandingCouleurPrincipale').value = config.couleurPrincipale;
+    document.getElementById('brandingCouleurSecondaire').value = config.couleurSecondaire;
+  } catch (_) {}
+}
+
+async function handleBrandingSubmit(e) {
+  e.preventDefault();
+  const btn = document.querySelector('#brandingForm button[type="submit"]');
+  btn.disabled = true;
+  try {
+    await api.put('/config', {
+      nom: document.getElementById('brandingNom').value.trim(),
+      couleur_principale: document.getElementById('brandingCouleurPrincipale').value,
+      couleur_secondaire: document.getElementById('brandingCouleurSecondaire').value,
+    });
+    toast('Personnalisation enregistrée.', 'success');
+    applyBranding();
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function loadStats() {
@@ -47,7 +80,7 @@ function renderAll(data) {
   const {
     statsJour, statsMois, statsTotal,
     topProduits, stockAlertes, expirationAlertes,
-    meilleurVendeur, evolutionVentes,
+    meilleurVendeur, evolutionVentes, beneficeMois,
   } = data;
 
   // KPIs
@@ -55,6 +88,7 @@ function renderAll(data) {
   set('kpiCAJour',        formatPrice(statsJour.revenue));
   set('kpiVentesMois',    statsMois.count);
   set('kpiCAMois',        formatPrice(statsMois.revenue));
+  set('kpiBeneficeMois',  formatPrice(beneficeMois));
   set('kpiCATotal',       formatPrice(statsTotal.revenue));
   set('kpiVentesTotal',   statsTotal.count);
 
@@ -109,7 +143,10 @@ function renderBarChart(containerId, items, labelKey, valueKey, unit = '') {
     <div class="bar-item">
       <div class="bar-label">
         <span>${escapeHtml(String(item[labelKey]))}</span>
-        <span style="font-weight:700">${item[valueKey]} ${escapeHtml(unit)}</span>
+        <span style="font-weight:700">
+          ${item[valueKey]} ${escapeHtml(unit)}
+          ${item.benefice !== undefined ? `<span style="color:var(--color-success);font-weight:600"> · ${formatPrice(item.benefice)} bénéfice</span>` : ''}
+        </span>
       </div>
       <div class="bar-track">
         <div class="bar-fill" style="width:${max > 0 ? ((item[valueKey] / max) * 100).toFixed(1) : 0}%"></div>
@@ -184,7 +221,7 @@ async function handleBackup() {
 
   try {
     const date     = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    await api.download('/backup/download', `pharmacie_backup_${date}.sql`);
+    await api.download('/backup/download', `boutique_backup_${date}.sql`);
     toast('Sauvegarde téléchargée avec succès.', 'success');
   } catch (err) {
     toast('Erreur : ' + err.message, 'error');
@@ -204,16 +241,23 @@ async function handleRestore(e) {
     return;
   }
 
-  const confirmed = window.confirm(
+  // Trois barrières successives avant d'écraser la base actuelle.
+  const confirmed1 = window.confirm(
     `⚠️ ATTENTION\n\nVous allez restaurer la base de données depuis "${file.name}".\n` +
     `Toutes les données actuelles seront REMPLACÉES.\n\n` +
-    `Confirmer la restauration ?`
+    `Continuer ?`
   );
+  if (!confirmed1) { e.target.value = ''; return; }
 
-  if (!confirmed) {
+  const typed = window.prompt('Pour confirmer cette action irréversible, tapez exactement : RESTORE');
+  if (typed !== 'RESTORE') {
+    toast('Restauration annulée : confirmation incorrecte.', 'warning');
     e.target.value = '';
     return;
   }
+
+  const confirmed2 = window.confirm('Dernière confirmation : remplacer maintenant toutes les données actuelles ?');
+  if (!confirmed2) { e.target.value = ''; return; }
 
   const btn = document.getElementById('btnRestore');
   btn.disabled = true;
@@ -221,6 +265,7 @@ async function handleRestore(e) {
 
   const formData = new FormData();
   formData.append('sqlFile', file);
+  formData.append('confirm', 'RESTORE');
 
   try {
     await api.upload('/backup/restore', formData);

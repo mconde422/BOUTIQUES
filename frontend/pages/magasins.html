@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magasins — Ma Boutique</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <style>
+    /* ── Detail Panel ── */
+    .detail-panel {
+      position: fixed;
+      top: 0;
+      right: -420px;
+      width: 420px;
+      height: 100vh;
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -4px 0 24px rgba(0,0,0,.12);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      transition: right .28s cubic-bezier(.4,0,.2,1);
+      overflow: hidden;
+    }
+    .detail-panel.open { right: 0; }
+    .detail-panel__header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .875rem 1rem;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .detail-panel__title { font-weight: 700; font-size: .95rem; }
+    .detail-panel__body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+    }
+
+    /* ── Layout with panel open ── */
+    .main-content { transition: margin-right .28s cubic-bezier(.4,0,.2,1); }
+    .main-content.panel-open { margin-right: 420px; }
+
+    @media (max-width: 900px) {
+      .detail-panel { width: 100%; right: -100%; }
+      .main-content.panel-open { margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar__brand">
+    <div class="sidebar__brand-icon">🛍️</div>
+    <div class="sidebar__brand-text">
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
+      <span class="sidebar__brand-sub">Gestion locale</span>
+    </div>
+  </div>
+  <nav class="sidebar__nav">
+    <div class="sidebar__section">Navigation</div>
+    <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
+    <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
+    <a class="sidebar__link" href="emprunts.html">Emprunts</a>
+    <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link active" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
+    <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
+    <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
+    <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
+    <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
+  </nav>
+  <div class="sidebar__footer">
+    <div class="sidebar__user">
+      <div class="sidebar__avatar" id="sidebarAvatar">?</div>
+      <div class="sidebar__user-info">
+        <div class="sidebar__username" id="sidebarUsername">—</div>
+        <div class="sidebar__role" id="sidebarRole">—</div>
+      </div>
+    </div>
+    <button class="btn btn-outline btn-sm btn-block" type="button" id="logoutBtn">Déconnexion</button>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<div class="main-content" id="mainContent">
+  <header class="topbar">
+    <span class="topbar__title">Magasins</span>
+    <div class="topbar__actions">
+      <button class="dark-toggle" id="darkToggle" title="Mode sombre"></button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="page-header">
+      <div>
+        <div class="page-header__title">Gestion des magasins</div>
+        <div class="page-header__sub">Boutique principale et magasins satellites</div>
+      </div>
+      <button class="btn btn-primary" type="button" id="addBtn">Nouveau magasin</button>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar__search search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="search" class="search-input" id="searchInput" placeholder="Rechercher un magasin...">
+      </div>
+      <div class="toolbar__filters">
+        <select class="form-control form-select" id="filterActif" style="width:auto">
+          <option value="">Tous les magasins</option>
+          <option value="1">Actifs seulement</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Tableau -->
+    <div class="card">
+      <div class="table-wrap">
+        <table class="table" id="magasinsTable">
+          <thead>
+            <tr>
+              <th>Magasin</th>
+              <th>Responsable</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ── Panneau Détail ────────────────────────────────────────── -->
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-panel__header">
+    <span class="detail-panel__title">Détail magasin</span>
+    <button class="modal-close" type="button" id="detailClose">✕</button>
+  </div>
+  <div class="detail-panel__body" id="detailBody">
+  </div>
+</div>
+
+<!-- ── Modal Création / Modification ────────────────────────── -->
+<div id="magasinModal" class="modal-overlay">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">Nouveau magasin</h2>
+      <button class="modal-close" type="button" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="magasinForm">
+        <div class="form-group">
+          <label class="form-label" for="nom">Nom <span style="color:var(--color-danger)">*</span></label>
+          <input class="form-control" type="text" id="nom" name="nom" maxlength="150" required placeholder="ex: Magasin Kaloum">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adresse">Adresse</label>
+          <input class="form-control" type="text" id="adresse" name="adresse" placeholder="ex: Rue du Commerce, Conakry">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="telephone">Téléphone</label>
+          <input class="form-control" type="text" id="telephone" name="telephone" placeholder="ex: +224 620 000 000">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="responsable_nom">Responsable</label>
+            <input class="form-control" type="text" id="responsable_nom" name="responsable_nom" placeholder="ex: Mamadou Diallo">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="responsable_telephone">Téléphone responsable</label>
+            <input class="form-control" type="text" id="responsable_telephone" name="responsable_telephone" placeholder="ex: +224 620 000 000">
+          </div>
+        </div>
+        <div class="form-group" id="valeurInitialeGroup">
+          <label class="form-label" for="valeur_initiale">Valeur initiale (GNF)</label>
+          <input class="form-control" type="number" id="valeur_initiale" name="valeur_initiale" min="0" step="1" placeholder="ex: 500000">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem">
+            Valeur commerciale du stock déjà présent dans ce magasin avant la mise en place du système (aucun inventaire détaillé requis).
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="modalCancel">Annuler</button>
+      <button class="btn btn-primary" type="submit" form="magasinForm">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal Nouveau recouvrement ──────────────────────────────── -->
+<div id="recouvrementModal" class="modal-overlay">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h2 class="modal-title">Nouveau recouvrement</h2>
+      <button class="modal-close" type="button" id="recouvrementModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:.5rem">
+        <div class="form-group" style="margin-bottom:0;position:relative">
+          <label class="form-label" for="recouvrementSearchProduit">Produit</label>
+          <input class="form-control" type="search" id="recouvrementSearchProduit" placeholder="Tapez pour rechercher..." autocomplete="off">
+          <div id="recouvrementDropdown"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="recouvrementMontant">Montant encaissé</label>
+          <input class="form-control" type="number" id="recouvrementMontant" min="1" step="1">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="recouvrementMode">Mode</label>
+          <select class="form-control form-select" id="recouvrementMode">
+            <option value="DETAIL" selected>Détail</option>
+            <option value="GROS">Gros</option>
+          </select>
+        </div>
+        <button class="btn btn-outline" type="button" id="recouvrementAjouter" disabled>Ajouter</button>
+      </div>
+      <div id="recouvrementFacteurInfo" style="font-size:.78rem;color:var(--text-muted);margin-bottom:.75rem"></div>
+      <div style="margin-bottom:1rem">
+        <button class="btn btn-sm btn-outline" type="button" id="btnProduitNonInventorie">+ Ajouter produit non inventorié</button>
+      </div>
+
+      <!-- Sous-formulaire de création rapide d'un produit non inventorié -->
+      <div id="produitNonInventorieForm" class="card card-body" style="display:none;margin-bottom:1rem;background:var(--bg-hover)">
+        <div class="form-group">
+          <label class="form-label" for="pniNom">Nom du produit <span style="color:var(--color-danger)">*</span></label>
+          <input class="form-control" type="text" id="pniNom" placeholder="ex: Savon liquide 1L">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="pniCategorie">Catégorie <span style="color:var(--color-danger)">*</span></label>
+            <select class="form-control form-select" id="pniCategorie">
+              <option value="">— Choisir —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pniPrixAchat">Prix achat (GNF)</label>
+            <input class="form-control" type="number" id="pniPrixAchat" min="0" step="1" placeholder="Laisser vide si coût inconnu">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label class="form-label" for="pniPrixGros">Prix vente gros (GNF) <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="number" id="pniPrixGros" min="0" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pniPrixDetail">Prix vente détail (GNF) <span style="color:var(--color-danger)">*</span></label>
+            <input class="form-control" type="number" id="pniPrixDetail" min="0" step="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pniStock">Stock initial (boutique principale)</label>
+          <input class="form-control" type="number" id="pniStock" min="0" step="1" value="0">
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:.3rem">
+            Sans prix d'achat, le montant recouvré sur ce produit sera compté comme bénéfice intégral (pas de coût déduit).
+          </div>
+        </div>
+        <div style="display:flex;gap:.5rem;justify-content:flex-end">
+          <button class="btn btn-outline btn-sm" type="button" id="btnPniAnnuler">Annuler</button>
+          <button class="btn btn-primary btn-sm" type="button" id="btnPniCreer">Créer le produit</button>
+        </div>
+      </div>
+
+      <div id="recouvrementCartItems" style="margin-bottom:1rem">
+        <div class="cart-empty" style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.85rem">Aucune ligne ajoutée</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="recouvrementNotes">Notes (optionnel)</label>
+        <textarea class="form-control" id="recouvrementNotes" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div style="flex:1;text-align:left;font-weight:700" id="recouvrementTotal"></div>
+      <button class="btn btn-outline" type="button" id="recouvrementModalCancel">Annuler</button>
+      <button class="btn btn-primary" type="button" id="recouvrementValider" disabled>Enregistrer le recouvrement</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal Retour vers boutique principale ─────────────────── -->
+<div id="retourModal" class="modal-overlay">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <h2 class="modal-title">Retour vers la boutique principale</h2>
+      <button class="modal-close" type="button" id="retourModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:1rem">
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="retourProduit">Produit</label>
+          <select class="form-control form-select" id="retourProduit">
+            <option value="">Choisir un produit...</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label class="form-label" for="retourQuantite">Quantité</label>
+          <input class="form-control" type="number" id="retourQuantite" min="1" value="1">
+        </div>
+        <button class="btn btn-outline" type="button" id="retourAjouter">Ajouter</button>
+      </div>
+      <div id="retourCartItems" style="margin-bottom:1rem">
+        <div class="cart-empty" style="text-align:center;padding:1rem;color:var(--text-muted);font-size:.85rem">Aucun produit ajouté</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="retourMotif">Motif (optionnel)</label>
+        <textarea class="form-control" id="retourMotif" rows="2" placeholder="ex: invendu proche expiration..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" id="retourModalCancel">Annuler</button>
+      <button class="btn btn-primary" type="button" id="retourValider" disabled>Enregistrer le retour</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="../js/magasins.js"></script>
+<script>
+  // Sync panel open state with main content margin
+  const observer = new MutationObserver(() => {
+    const panel = document.getElementById('detailPanel');
+    const main  = document.getElementById('mainContent');
+    if (panel && main) {
+      main.classList.toggle('panel-open', panel.classList.contains('open'));
+    }
+  });
+  const panel = document.getElementById('detailPanel');
+  if (panel) observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+</script>
+</body>
+</html>

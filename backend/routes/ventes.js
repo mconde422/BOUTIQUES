@@ -1,20 +1,12 @@
-const router      = require('express').Router();
-const ctrl        = require('../controllers/ventesController');
-const verify      = require('../middlewares/auth');
-const requireRole = require('../middlewares/role');
-const { body }    = require('express-validator');
-
-const validateVente = [
-  body('medicament_id').isInt({ gt: 0 }).withMessage('Médicament invalide.'),
-  body('quantite').isInt({ gt: 0 }).withMessage('La quantité doit être un entier positif.'),
-];
+const router = require('express').Router();
+const ctrl   = require('../controllers/ventesController');
+const verify = require('../middlewares/auth');
 
 // Tous les utilisateurs authentifiés peuvent créer une vente
 router.post('/batch', verify, ctrl.createBatch);
-router.post('/', verify, validateVente, ctrl.create);
 
-// Seul l'admin peut voir toutes les ventes
-router.get('/',    verify, requireRole('ADMIN'), ctrl.getAll);
-router.get('/:id', verify, requireRole('ADMIN'), ctrl.getOne);
+// EMPLOYE : ne voit que ses propres transactions (filtré côté contrôleur) — ADMIN voit tout
+router.get('/transactions',     verify, ctrl.getTransactions);
+router.get('/transactions/:id', verify, ctrl.getTransaction);
 
 module.exports = router;

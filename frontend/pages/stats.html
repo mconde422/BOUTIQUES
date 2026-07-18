@@ -3,28 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Statistiques — PharmaCie Pro</title>
+  <title>Statistiques — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
 </head>
 <body>
 
 <!-- ── Sidebar ──────────────────────────────────────────────── -->
 <aside class="sidebar">
   <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-icon">🛍️</div>
     <div class="sidebar__brand-text">
-      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
       <span class="sidebar__brand-sub">Gestion locale</span>
     </div>
   </div>
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
     <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
     <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
     <a class="sidebar__link" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
     <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
     <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
     <a class="sidebar__link active" href="stats.html" data-admin-only>Statistiques</a>
     <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
@@ -84,6 +98,11 @@
       </div>
       <div class="card card-body stat-card stat-card--success">
         <div class="stat-card__icon">📈</div>
+        <div class="stat-card__label">Bénéfice ce mois</div>
+        <div class="stat-card__value" id="kpiBeneficeMois">—</div>
+      </div>
+      <div class="card card-body stat-card stat-card--success">
+        <div class="stat-card__icon">📈</div>
         <div class="stat-card__label">CA Total</div>
         <div class="stat-card__value" id="kpiCATotal">—</div>
       </div>
@@ -116,7 +135,7 @@
       <div class="card">
         <div class="card-header">
           <span class="card-title">⚠️ Alertes stock</span>
-          <a href="medicaments.html" class="btn btn-sm btn-outline">Voir tout</a>
+          <a href="produits.html" class="btn btn-sm btn-outline">Voir tout</a>
         </div>
         <div class="card-body" id="stockAlertesEl">
           <div class="table-empty">Chargement...</div>
@@ -141,6 +160,32 @@
         <div class="card-body" id="expirAlertesEl">
           <div class="table-empty">Chargement...</div>
         </div>
+      </div>
+    </div>
+
+    <!-- Section Personnalisation -->
+    <div class="card" id="brandingCard" style="display:none;margin-bottom:1rem">
+      <div class="card-header">
+        <span class="card-title">🎨 Personnalisation de la boutique</span>
+      </div>
+      <div class="card-body">
+        <form id="brandingForm">
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:1rem;align-items:end">
+            <div class="form-group" style="margin:0">
+              <label class="form-label" for="brandingNom">Nom de la boutique</label>
+              <input class="form-control" type="text" id="brandingNom" maxlength="100" required>
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label" for="brandingCouleurPrincipale">Couleur principale</label>
+              <input class="form-control" type="color" id="brandingCouleurPrincipale" style="height:42px;padding:.25rem">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label" for="brandingCouleurSecondaire">Couleur secondaire</label>
+              <input class="form-control" type="color" id="brandingCouleurSecondaire" style="height:42px;padding:.25rem">
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit" style="margin-top:1rem">Enregistrer</button>
+        </form>
       </div>
     </div>
 
@@ -184,7 +229,7 @@
   const observer = new MutationObserver(() => {
     const loader = document.getElementById('statsLoader');
     if (loader && loader.style.display === 'none') {
-      ['statsContent','vendeurCard','chartsRow','chartsRow2','backupCard'].forEach(id => {
+      ['statsContent','vendeurCard','chartsRow','chartsRow2','brandingCard','backupCard'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = '';
       });

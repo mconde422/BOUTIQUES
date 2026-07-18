@@ -1,25 +1,17 @@
 /**
- * auth.js — Middleware de vérification JWT
+ * auth.js — Middleware de vérification de la session serveur
  */
 
-const jwt = require('jsonwebtoken');
-
 module.exports = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token      = authHeader && authHeader.split(' ')[1]; // "Bearer <token>"
-
-  if (!token) {
-    return res.status(401).json({ error: 'Token manquant. Veuillez vous connecter.' });
+  if (!req.session || !req.session.userId) {
+    return res.status(401).json({ error: 'Non authentifié. Veuillez vous connecter.' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
-    if (err) {
-      if (err.name === 'TokenExpiredError') {
-        return res.status(401).json({ error: 'Session expirée. Veuillez vous reconnecter.' });
-      }
-      return res.status(403).json({ error: 'Token invalide.' });
-    }
-    req.user = decoded; // { id, username, role, iat, exp }
-    next();
-  });
+  // Forme préservée pour ne pas impacter les contrôleurs existants (req.user.id/username/role)
+  req.user = {
+    id: req.session.userId,
+    username: req.session.username,
+    role: req.session.role,
+  };
+  next();
 };

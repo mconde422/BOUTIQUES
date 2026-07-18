@@ -10,5 +10,6 @@ router.get('/expirations',  verify, requireRole('ADMIN'), ctrl.rapportExpiration
 router.get('/financier',    verify, requireRole('ADMIN'), ctrl.rapportFinancier);
 router.get('/fournisseurs', verify, requireRole('ADMIN'), ctrl.rapportFournisseurs);
 router.get('/vendeurs',     verify, requireRole('ADMIN'), ctrl.rapportVendeurs);
+router.get('/situation-magasins', verify, requireRole('ADMIN'), ctrl.rapportSituationMagasins);
 
 module.exports = router;

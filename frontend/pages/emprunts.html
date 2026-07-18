@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Emprunts — PharmaCie Pro</title>
+  <title>Emprunts — Ma Boutique</title>
   <link rel="stylesheet" href="../css/main.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
   <style>
     .detail-panel {
       position: fixed;
@@ -31,6 +35,28 @@
       .detail-panel { width: 100%; right: -100%; }
       .main-content.panel-open { margin-right: 0; }
     }
+    #empruntMedDropdown {
+      display: none;
+      position: absolute;
+      left: 0; right: 0;
+      border: 1px solid var(--border-color);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      background: var(--bg-card);
+      max-height: 220px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-md);
+      z-index: 50;
+    }
+    .cart-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .5rem 0; border-bottom: 1px solid var(--border-color);
+    }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item__name { flex: 1; font-weight: 600; font-size: .85rem; }
+    .cart-item__detail { font-size: .75rem; color: var(--text-muted); }
+    .cart-item__price { font-weight: 700; color: var(--color-primary); white-space: nowrap; }
+    .cart-empty { text-align: center; padding: 1rem; color: var(--text-muted); font-size: .85rem; }
   </style>
 </head>
 <body>
@@ -38,20 +64,34 @@
 <!-- ── Sidebar ──────────────────────────────────────────────── -->
 <aside class="sidebar">
   <div class="sidebar__brand">
-    <div class="sidebar__brand-icon">💊</div>
+    <div class="sidebar__brand-icon">🛍️</div>
     <div class="sidebar__brand-text">
-      <span class="sidebar__brand-name">PharmaCie Pro</span>
+      <span class="sidebar__brand-name" data-brand-name>Ma Boutique</span>
       <span class="sidebar__brand-sub">Gestion locale</span>
     </div>
   </div>
   <nav class="sidebar__nav">
     <div class="sidebar__section">Navigation</div>
     <a class="sidebar__link" href="dashboard.html">Tableau de bord</a>
-    <a class="sidebar__link" href="medicaments.html">Médicaments</a>
+    <a class="sidebar__link" href="produits.html">Produits</a>
+    <a class="sidebar__link" href="stock.html">Stock</a>
     <a class="sidebar__link" href="ventes.html">Ventes</a>
+    <a class="sidebar__link" href="retours.html">Retours</a>
     <a class="sidebar__link active" href="emprunts.html">Emprunts</a>
     <div class="sidebar__section" data-admin-only>Administration</div>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="magasins.html" data-admin-only>Magasins</a>
+    <a class="sidebar__link" href="ravitaillement.html" data-admin-only>Ravitaillement</a>
+    <a class="sidebar__link" href="demandes-ravitaillement.html" data-admin-only>Demandes de ravitaillement</a>
+    <a class="sidebar__link" href="controle-physique.html" data-admin-only>Contrôle physique</a>
+    <a class="sidebar__link" href="situation-magasins.html" data-admin-only>Situation des magasins</a>
     <a class="sidebar__link" href="fournisseurs.html" data-admin-only>Fournisseurs</a>
+    <a class="sidebar__link" href="achats.html" data-admin-only>Achats</a>
+    <a class="sidebar__link" href="depenses.html" data-admin-only>Dépenses</a>
+    <a class="sidebar__link" href="recettes.html" data-admin-only>Recettes</a>
     <a class="sidebar__link" href="users.html" data-admin-only>Utilisateurs</a>
     <a class="sidebar__link" href="stats.html" data-admin-only>Statistiques</a>
     <a class="sidebar__link" href="rapports.html" data-admin-only>Rapports</a>
@@ -80,8 +120,8 @@
   <main class="page-content">
     <div class="page-header">
       <div>
-        <div class="page-header__title">Crédit médicaments</div>
-        <div class="page-header__sub">Suivi des emprunts et remboursements clients</div>
+        <div class="page-header__title">Crédit client</div>
+        <div class="page-header__sub">Emprunt sous forme de panier de produits — stock décrémenté à la boutique principale</div>
       </div>
       <button class="btn btn-primary" id="addBtn" type="button">Nouvel emprunt</button>
     </div>
@@ -97,7 +137,7 @@
         <div class="stat-card__value" id="kpiEnCours">—</div>
       </div>
       <div class="card card-body stat-card stat-card--danger">
-        <div class="stat-card__label">Total dû</div>
+        <div class="stat-card__label">Total dû (non remboursé)</div>
         <div class="stat-card__value" id="kpiTotalDu" style="font-size:1rem">—</div>
       </div>
       <div class="card card-body stat-card stat-card--danger">
@@ -105,13 +145,16 @@
         <div class="stat-card__value" id="kpiEnRetard">—</div>
       </div>
       <div class="card card-body stat-card stat-card--success">
-        <div class="stat-card__label">Total encaissé</div>
+        <div class="stat-card__label">Total remboursé</div>
         <div class="stat-card__value" id="kpiEncaisse" style="font-size:1rem">—</div>
       </div>
       <div class="card card-body stat-card stat-card--success">
         <div class="stat-card__label">Soldés</div>
         <div class="stat-card__value" id="kpiSoldes">—</div>
       </div>
+    </div>
+    <div style="font-size:.78rem;color:var(--text-muted);margin:-.75rem 0 1rem">
+      Le montant d'un emprunt non remboursé n'entre dans le chiffre d'affaires qu'au moment de son remboursement intégral.
     </div>
 
     <!-- Toolbar -->
@@ -125,7 +168,6 @@
           <option value="">Tous les statuts</option>
           <option value="EN_ATTENTE">En attente</option>
           <option value="ACTIF">Actifs</option>
-          <option value="PARTIEL">Partiels</option>
           <option value="SOLDE">Soldés</option>
           <option value="ANNULE">Annulés</option>
         </select>
@@ -141,11 +183,8 @@
               <th>Client</th>
               <th>Dates</th>
               <th>Montant</th>
-              <th>Remboursé</th>
-              <th>Reste dû</th>
               <th>Statut</th>
               <th>Créé par</th>
-              <th>Description</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -168,7 +207,7 @@
 
 <!-- ── Modal Nouvel / Modifier emprunt ───────────────────────── -->
 <div id="empruntModal" class="modal-overlay">
-  <div class="modal" style="max-width:620px">
+  <div class="modal" style="max-width:760px">
     <div class="modal-header">
       <h2 class="modal-title" id="modalTitle">Nouvel emprunt client</h2>
       <button class="modal-close" type="button" id="modalClose">✕</button>
@@ -213,24 +252,37 @@
 
         <hr style="border:none;border-top:1px solid var(--border-color);margin:1rem 0">
 
-        <!-- Section emprunt -->
-        <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.75rem;letter-spacing:.05em">
-          Détails de l'emprunt
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="description">Médicaments / description</label>
-          <input class="form-control" type="text" id="description" name="description" placeholder="ex: Doliprane x10, Amoxicilline x20...">
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-          <div class="form-group">
-            <label class="form-label" for="montant_total">Montant (GNF) <span style="color:var(--color-danger)">*</span></label>
-            <input class="form-control" type="number" id="montant_total" name="montant_total" min="1" step="1" required placeholder="ex: 150000">
+        <!-- Section panier (masqué en modification : panier immuable après création) -->
+        <div id="empruntPanierSection">
+          <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.75rem;letter-spacing:.05em">
+            Produits empruntés (stock boutique principale)
           </div>
-          <div class="form-group">
-            <label class="form-label" for="taux_penalite">Taux pénalité (%)</label>
-            <input class="form-control" type="number" id="taux_penalite" name="taux_penalite" min="0" max="100" step="0.5" value="0" placeholder="0">
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:.5rem;align-items:end;margin-bottom:.75rem">
+            <div class="form-group" style="margin-bottom:0;position:relative">
+              <label class="form-label" for="empruntSearchProduit">Produit</label>
+              <input class="form-control" type="search" id="empruntSearchProduit" placeholder="Tapez pour rechercher..." autocomplete="off">
+              <div id="empruntMedDropdown"></div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="empruntQuantite">Quantité</label>
+              <input class="form-control" type="number" id="empruntQuantite" min="1" value="1">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="empruntModeVente">Mode</label>
+              <select class="form-control form-select" id="empruntModeVente">
+                <option value="DETAIL" selected>Détail</option>
+                <option value="GROS">Gros</option>
+              </select>
+            </div>
+            <button class="btn btn-outline" type="button" id="empruntBtnAjouter" disabled>Ajouter</button>
           </div>
+          <div id="empruntCartItems" style="margin-bottom:.5rem">
+            <div class="cart-empty">Le panier est vide</div>
+          </div>
+          <div style="text-align:right;font-weight:700;margin-bottom:1rem" id="empruntCartTotal"></div>
         </div>
+        <div id="empruntPanierLectureSeule" style="display:none;margin-bottom:1rem;font-size:.85rem;color:var(--text-muted)"></div>
+
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label class="form-label" for="date_emprunt">Date d'emprunt <span style="color:var(--color-danger)">*</span></label>
@@ -240,6 +292,10 @@
             <label class="form-label" for="date_echeance">Date d'échéance <span style="color:var(--color-danger)">*</span></label>
             <input class="form-control" type="date" id="date_echeance" name="date_echeance" required>
           </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="taux_penalite">Taux pénalité (%)</label>
+          <input class="form-control" type="number" id="taux_penalite" name="taux_penalite" min="0" max="100" step="0.5" value="0" style="max-width:160px">
         </div>
         <div class="form-group">
           <label class="form-label" for="notes">Notes internes</label>
@@ -255,32 +311,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" type="button" id="modalCancel">Annuler</button>
-      <button class="btn btn-primary" type="submit" form="empruntForm">Enregistrer</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Modal Encaissement ────────────────────────────────────── -->
-<div id="encaisserModal" class="modal-overlay">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-header">
-      <h2 class="modal-title">Encaisser un versement</h2>
-      <button class="modal-close" type="button" id="encaisserClose">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="margin-bottom:1rem;font-size:.9rem">
-        Reste dû : <strong id="encaisserReste">—</strong>
-      </p>
-      <form id="encaisserForm">
-        <div class="form-group">
-          <label class="form-label" for="encaisserMontant">Montant versé (GNF) <span style="color:var(--color-danger)">*</span></label>
-          <input class="form-control" type="number" id="encaisserMontant" min="1" step="1" required placeholder="Montant reçu du client">
-        </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-outline" type="button" id="encaisserCancel">Annuler</button>
-      <button class="btn btn-success" type="submit" form="encaisserForm">Confirmer le versement</button>
+      <button class="btn btn-primary" type="submit" form="empruntForm" id="empruntBtnValider" disabled>Enregistrer</button>
     </div>
   </div>
 </div>

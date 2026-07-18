@@ -1,0 +1,21 @@
+{
+  "name": "boutique",
+  "version": "1.0.0",
+  "description": "> Système de gestion de boutique **100% local** (offline), professionnel et sécurisé. > Développé avec Node.js, Express, MySQL et du JavaScript pur — **aucune connexion internet requise**.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mconde422/boutique.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mconde422/boutique/issues"
+  },
+  "homepage": "https://github.com/mconde422/boutique#readme"
+}

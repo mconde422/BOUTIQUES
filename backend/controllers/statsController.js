@@ -2,41 +2,22 @@
  * statsController.js — Statistiques avancées (ADMIN)
  */
 
-const venteModel      = require('../models/venteModel');
-const medicamentModel = require('../models/medicamentModel');
+const statsService = require('../services/statsService');
 
 exports.getDashboard = async (req, res, next) => {
   try {
-    const [
-      statsJour,
-      statsMois,
-      statsTotal,
-      topProduits,
-      stockAlertes,
-      expirationAlertes,
-      meilleurVendeur,
-      evolutionVentes,
-    ] = await Promise.all([
-      venteModel.getStatsJour(),
-      venteModel.getStatsMois(),
-      venteModel.getStatsTotal(),
-      venteModel.getTopProduits(5),
-      medicamentModel.getStockAlertes(),
-      medicamentModel.getExpirationAlertes(30),
-      venteModel.getMeilleurVendeur(),
-      venteModel.getEvolutionVentes(30),
-    ]);
+    const data = await statsService.getDashboard();
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+};
 
-    res.json({
-      statsJour,
-      statsMois,
-      statsTotal,
-      topProduits,
-      stockAlertes,
-      expirationAlertes,
-      meilleurVendeur,
-      evolutionVentes,
-    });
+exports.getSalesSeries = async (req, res, next) => {
+  try {
+    const { granularity = 'day' } = req.query;
+    const data = await statsService.getSalesSeries(granularity);
+    res.json(data);
   } catch (err) {
     next(err);
   }
